@@ -1,6 +1,6 @@
 # Creator Cockpit
 
-Creator Cockpit is an open-source, self-hostable dashboard for X creators. Clone the repo, add your own X API credentials, and run a private overview of followers, posts, impressions, engagements, and a local content pipeline.
+Creator Cockpit is an open-source, self-hostable dashboard for X creators. Clone the repo, click **Connect X**, and authorize the account. The dashboard then shows followers, posts, impressions, engagements, and a local content pipeline.
 
 No hosted account is required. If you start the app with no credentials, it opens in a clearly labeled **sample-data** mode so you can try the full layout immediately.
 
@@ -29,7 +29,8 @@ No hosted account is required. If you start the app with no credentials, it open
 - Follower goal with a progress bar, also stored locally
 - Dynamically changing dashboard: sample mode simulates live movement; live mode polls for fresh X reads
 - Pause / Resume control for the live updates
-- Official X API v2 reads using **your** credentials
+- Connect X with the official X authorization screen, so people sign in instead of pasting API keys
+- Official X API v2 reads for the authorized account
 - Response caching, rate-limit handling, and empty states instead of invented live numbers
 - Sample-data mode with no credentials
 
@@ -45,7 +46,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). With empty credentials the dashboard runs in sample-data mode.
+Open [http://localhost:3000](http://localhost:3000). With no X app configured, the dashboard runs in sample-data mode. After `X_CLIENT_ID` is set, **Connect X** sends the visitor to X to authorize the account.
 
 To use a production build:
 
@@ -54,20 +55,24 @@ npm run build
 npm start
 ```
 
-## How to get X API credentials
+## Connect X
+
+People using the dashboard should not paste API keys. The host sets up one X app, and each person authorizes that app.
 
 1. Create a project and app in the [X Developer Console](https://developer.x.com/en/portal/dashboard).
-2. Enable OAuth and generate keys for the access level your app has. Read-only dashboard use needs permission to read users and posts.
-3. Choose one auth option:
+2. Turn on OAuth 2.0. A Web App can keep a client secret on the server. A Native App can use PKCE with only the Client ID.
+3. Register the callback URL exactly, including host and port:
+   - `http://localhost:3000/api/auth/x/callback`
+   - `http://127.0.0.1:3000/api/auth/x/callback`
+   - the public callback, such as `https://your-host.example/api/auth/x/callback`
+4. Put the OAuth 2.0 Client ID in `X_CLIENT_ID`. Put the Client Secret in `X_CLIENT_SECRET` when the app has one.
+5. Open the dashboard and click **Connect X**. X shows its own authorization screen. After approval, Creator Cockpit reads that account.
 
-**App-only Bearer Token (simplest read-only setup)**  
-Copy the Bearer Token and the handle you want to read.
+The requested scopes are `tweet.read`, `users.read`, and `offline.access`. Access tokens stay on the server in an HttpOnly cookie session. They are not shown in the browser.
 
-**OAuth 2.0 user access token**  
-Generate a user token with `tweet.read` and `users.read`. Creator Cockpit will call `GET /2/users/me`.
+X MCP at `https://api.x.com/mcp` is for AI tools such as Grok and Cursor. It still needs an X app Client ID, and a website cannot reuse someone else’s Grok Bot or Cursor X login. Creator Cockpit uses the same X authorization screen directly, which is the path a person can complete in the dashboard.
 
-**OAuth 1.0a user context**  
-Use the API key, API secret, access token, and access token secret from the app’s Keys and tokens page.
+Optional server credentials still work for a private single-account install: a Bearer Token plus handle, a user access token, or OAuth 1.0a keys. Those are host settings, not something each visitor should enter.
 
 X API access, pricing, and rate limits are controlled by X and can change. Check the current docs at [https://docs.x.com](https://docs.x.com) before relying on a specific plan.
 
@@ -77,7 +82,10 @@ Copy `.env.example` to `.env.local`.
 
 | Variable | Purpose |
 | --- | --- |
-| `X_BEARER_TOKEN` | App-only Bearer Token |
+| `X_CLIENT_ID` | OAuth 2.0 Client ID for Connect X |
+| `X_CLIENT_SECRET` | OAuth 2.0 Client Secret for a confidential Web App |
+| `X_REDIRECT_URI` | Optional exact callback URL. Defaults to the current origin plus `/api/auth/x/callback` |
+| `X_BEARER_TOKEN` | Optional app-only Bearer Token for a private host install |
 | `X_USERNAME` | Handle to read when using a Bearer Token (no `@`) |
 | `X_ACCESS_TOKEN` | OAuth 2.0 user token, or the OAuth 1.0a access token |
 | `X_API_KEY` | OAuth 1.0a API key |
@@ -88,7 +96,7 @@ Copy `.env.example` to `.env.local`.
 | `CREATOR_COCKPIT_CACHE_TTL_SECONDS` | Cache lifetime for successful X reads (default `600`) |
 | `CREATOR_COCKPIT_DATA_DIR` | Directory for local JSON storage (default `./data`) |
 
-Live mode starts when credentials are present and `CREATOR_COCKPIT_DEMO` is not set. A Bearer Token also needs `X_USERNAME`. If a live read fails, the dashboard shows the error and empty metrics. It does not fill the gap with sample numbers.
+Live mode starts after someone connects X, or when host credentials are present and `CREATOR_COCKPIT_DEMO` is not set. A Bearer Token also needs `X_USERNAME`. If a live read fails, the dashboard shows the error and empty metrics. It does not fill the gap with sample numbers.
 
 ## What is stored locally
 
@@ -96,20 +104,23 @@ The `data/` directory (gitignored) keeps:
 
 - `workspace.json` — pipeline cards, calendar slots, idea inbox, team members, and goals
 - `followers.json` — daily follower snapshots, because the posts API does not return follower history
+- `sessions.json` — server-side X authorization sessions
 - `cache-dashboard.json` — the last successful X response
 
 Delete `data/` to reset local state.
 
 ## Deployment notes
 
-Creator Cockpit is a Next.js app. Any host that can run Node.js can serve it:
+The source lives on GitHub at [aliagenticai0/creator-cockpit](https://github.com/aliagenticai0/creator-cockpit). GitHub Pages cannot run this app: Connect X, the X API reads, and local workspace saves need a Node.js server.
 
-- Set the environment variables on the host. Do not commit `.env.local`.
-- Persist the `data/` directory if you want pipeline cards, goals, and the team list to survive restarts.
-- The process needs outbound HTTPS access to `api.x.com`.
-- Keep the app private. It uses your X credentials on the server and does not include its own login screen.
+Any host that can run Node.js can serve it:
 
-This repository is meant to be cloned and run by the account owner. It is not a multi-tenant SaaS.
+- Set `X_CLIENT_ID` and, for a Web App, `X_CLIENT_SECRET` on the host. Do not commit `.env.local`.
+- Register the public callback URL in the X app.
+- Persist the `data/` directory if you want pipeline cards, goals, sessions, and the team list to survive restarts.
+- The process needs outbound HTTPS access to `api.x.com` and `x.com`.
+
+Each visitor who clicks **Connect X** authorizes their own account. Workspace cards stay on the host disk.
 
 ## Development
 

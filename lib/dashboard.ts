@@ -1,5 +1,7 @@
 import { readCache, readStaleCache, writeCache } from "./cache";
-import { readConfig, resolveMode } from "./config";
+import { readConfig, resolveMode, type AppConfig } from "./config";
+import { oauthApp } from "./oauth2";
+import { configFromSession, readLiveSession, requestOrigin } from "./session";
 import { buildDemoDashboard } from "./demo-data";
 import { zonedParts } from "./format";
 import { aggregateDays, kindOf, lastNDays, toRow } from "./posts";
@@ -7,8 +9,6 @@ import { recordFollowerSnapshot, readFollowerHistory } from "./store";
 import type { DashboardPayload, PipelineCard, RawPost } from "./types";
 import { fetchAuthenticatedUser, fetchPostAnalytics, fetchUserPosts, XApiError, type AnalyticsRow } from "./x-api";
 import type { Demographics, EngagementBreakdown } from "./types";
-
-const CACHE_KEY = "dashboard";
 
 function emptyLivePayload(partial: Partial<DashboardPayload> & Pick<DashboardPayload, "error" | "timezone" | "cache">): DashboardPayload {
   return {
@@ -26,6 +26,7 @@ function emptyLivePayload(partial: Partial<DashboardPayload> & Pick<DashboardPay
     engagement: emptyEngagement(),
     demographics: unavailableDemographics(),
     notice: null,
+    connect: { oauthReady: false, connected: false, source: null },
     ...partial,
   };
 }
@@ -99,13 +100,12 @@ function applyAnalytics(daily: DashboardPayload["daily"], rows: AnalyticsRow[], 
   return used;
 }
 
-async function buildLiveDashboard(refresh: boolean): Promise<DashboardPayload> {
-  const config = readConfig();
+async function buildLiveDashboard(refresh: boolean, config: AppConfig, cacheKey: string): Promise<DashboardPayload> {
   const timezone = config.timezone;
   const ttl = config.cacheTtlSeconds;
 
   if (!refresh) {
-    const cached = await readCache<DashboardPayload>(CACHE_KEY, ttl);
+    const cached = await readCache<DashboardPayload>(cacheKey, ttl);
     if (cached) {
       return {
         ...cached.value,
@@ -180,11 +180,12 @@ async function buildLiveDashboard(refresh: boolean): Promise<DashboardPayload> {
       notice: [impressionsAvailable ? null : "X did not return impression counts for these posts. Impression cards and the chart stay empty instead of showing guessed numbers.", analyticsNote]
         .filter(Boolean)
         .join(" ") || null,
+      connect: { oauthReady: false, connected: false, source: null },
     };
-    await writeCache(CACHE_KEY, payload);
+    await writeCache(cacheKey, payload);
     return payload;
   } catch (error) {
-    const stale = await readStaleCache<DashboardPayload>(CACHE_KEY);
+    const stale = await readStaleCache<DashboardPayload>(cacheKey);
     const detail =
       error instanceof XApiError
         ? error.detail
@@ -210,13 +211,28 @@ async function buildLiveDashboard(refresh: boolean): Promise<DashboardPayload> {
   }
 }
 
-export async function loadDashboard(options?: { refresh?: boolean; forceDemo?: boolean }): Promise<DashboardPayload> {
-  const config = readConfig();
-  const mode = options?.forceDemo ? "demo" : resolveMode(config);
+function connectState(request: Request | undefined, connected: boolean, source: "session" | "env" | null): DashboardPayload["connect"] {
+  const origin = request ? requestOrigin(request) : "http://localhost:3000";
+  return {
+    oauthReady: Boolean(oauthApp(origin + "/api/auth/x/callback")),
+    connected,
+    source,
+  };
+}
+
+export async function loadDashboard(options?: { refresh?: boolean; forceDemo?: boolean; request?: Request }): Promise<DashboardPayload> {
+  const base = readConfig();
+  const session = options?.request ? await readLiveSession(options.request) : null;
+  const config = session ? configFromSession(session, base) : base;
+  const source = session ? "session" : resolveMode(base) === "live" ? "env" : null;
+  const mode = options?.forceDemo || base.demoForced ? "demo" : session ? "live" : resolveMode(base);
+  const connect = connectState(options?.request, Boolean(session) || source === "env", source);
   if (mode === "demo") {
-    return buildDemoDashboard(config.timezone, config.cacheTtlSeconds);
+    return { ...buildDemoDashboard(config.timezone, config.cacheTtlSeconds), connect };
   }
-  return buildLiveDashboard(Boolean(options?.refresh));
+  const cacheKey = session ? "dashboard-" + session.id : "dashboard";
+  const payload = await buildLiveDashboard(Boolean(options?.refresh), config, cacheKey);
+  return { ...payload, connect };
 }
 
 export function postsHaveImpressions(posts: RawPost[]): boolean {

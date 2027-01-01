@@ -101,6 +101,26 @@ function getServerClockSnapshot() {
   return 0;
 }
 
+function authMessageFor(auth: string | null): string | null {
+  if (auth === "missing") return "Connect X needs an X app Client ID on the server. People then authorize with X instead of pasting API keys.";
+  if (auth === "denied") return "X authorization was cancelled. The dashboard is still showing sample data.";
+  if (auth === "invalid" || auth === "failed") return "X authorization did not finish. Try Connect X again.";
+  if (auth === "connected") return "X is connected. The dashboard is reading the authorized account.";
+  return null;
+}
+
+function subscribeAuthMessage() {
+  return () => {};
+}
+
+function getAuthMessage() {
+  return authMessageFor(new URLSearchParams(window.location.search).get("auth"));
+}
+
+function getServerAuthMessage() {
+  return null;
+}
+
 export function Dashboard() {
   const nowMs = useSyncExternalStore(subscribeClock, getClockSnapshot, getServerClockSnapshot);
   const now = nowMs ? new Date(nowMs) : null;
@@ -181,6 +201,13 @@ export function Dashboard() {
       setRefreshing(false);
     }
   }, [applyLoaded]);
+
+  const disconnectX = useCallback(async () => {
+    await fetch("/api/auth/x/logout", { method: "POST" });
+    await load(true);
+  }, [load]);
+
+  const authMessage = useSyncExternalStore(subscribeAuthMessage, getAuthMessage, getServerAuthMessage);
 
   useEffect(() => {
     let cancelled = false;
@@ -423,6 +450,15 @@ export function Dashboard() {
           <button className="btn" onClick={() => void load(true)} disabled={refreshing}>
             {refreshing ? "Refreshing" : "Refresh"}
           </button>
+          {payload?.connect.connected && payload.connect.source === "session" ? (
+            <button className="btn" onClick={() => void disconnectX()}>
+              Disconnect X
+            </button>
+          ) : (
+            <a className="btn primary" href="/api/auth/x/login">
+              Connect X
+            </a>
+          )}
           <div className="userchip">
             <XLogo />
             {handle}
@@ -431,7 +467,8 @@ export function Dashboard() {
         </header>
 
         <div className="content" id="overview">
-          {sample ? <div className="banner">Sample data — invented numbers and posts for trying the dashboard. Demo mode keeps changing on its own so you can see the live layout. Connect X credentials to load a real account.</div> : null}
+          {authMessage ? <div className={"banner" + (authMessage.startsWith("X is connected") ? "" : " warn")}>{authMessage}</div> : null}
+          {sample ? <div className="banner">Sample data — invented numbers and posts for trying the dashboard. Demo mode keeps changing on its own so you can see the live layout. Use Connect X to authorize an account. No API keys are pasted in the browser.</div> : null}
           {payload?.error ? <div className="banner warn">{payload.notice || payload.error.message}</div> : null}
           {loadError ? <div className="banner warn">{loadError}</div> : null}
           {!sample && payload?.notice && !payload.error ? <div className="banner">{payload.notice}</div> : null}

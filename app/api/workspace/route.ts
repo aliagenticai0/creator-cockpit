@@ -1,9 +1,16 @@
-import { resolveMode } from "@/lib/config";
+import { readConfig, resolveMode } from "@/lib/config";
+import { readLiveSession } from "@/lib/session";
 import { readWorkspace, writeWorkspace } from "@/lib/store";
 import type { WorkspaceState } from "@/lib/types";
 
-export async function GET() {
-  const workspace = await readWorkspace(resolveMode());
+async function workspaceMode(request: Request): Promise<"demo" | "live"> {
+  if (readConfig().demoForced) return "demo";
+  if (await readLiveSession(request)) return "live";
+  return resolveMode();
+}
+
+export async function GET(request: Request) {
+  const workspace = await readWorkspace(await workspaceMode(request));
   return Response.json(workspace, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -19,6 +26,6 @@ export async function PUT(request: Request) {
   }
   if (!Array.isArray(body.calendar)) body.calendar = [];
   if (!Array.isArray(body.ideas)) body.ideas = [];
-  const saved = await writeWorkspace(body, resolveMode());
+  const saved = await writeWorkspace(body, await workspaceMode(request));
   return Response.json(saved, { headers: { "Cache-Control": "no-store" } });
 }

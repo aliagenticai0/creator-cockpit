@@ -186,6 +186,11 @@ export type DashboardPayload = {
   };
   error: DashboardError | null;
   notice: string | null;
+  connect: {
+    oauthReady: boolean;
+    connected: boolean;
+    source: "session" | "env" | null;
+  };
 };
 
 export type RawPost = {

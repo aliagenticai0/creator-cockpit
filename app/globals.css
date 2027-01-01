@@ -35,6 +35,7 @@ html, body {
   grid-template-columns: 228px minmax(0, 1fr);
 }
 .cockpit a { color: inherit; text-decoration: none; }
+.cockpit a.btn { display: inline-flex; align-items: center; }
 .cockpit button, .cockpit input, .cockpit select, .cockpit textarea { font: inherit; color: inherit; }
 
 .side {

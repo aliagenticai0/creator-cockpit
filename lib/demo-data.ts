@@ -178,6 +178,7 @@ export function buildDemoDashboard(timeZone: string, cacheTtlSeconds: number): D
   return {
     mode: "demo",
     sample: true,
+    connect: { oauthReady: false, connected: false, source: null },
     fetchedAt: now.toISOString(),
     timezone: timeZone,
     account: demoAccount(),
