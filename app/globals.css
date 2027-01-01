@@ -68,11 +68,11 @@ html, body {
   color: #111827;
 }
 .navsvg { width: 16px; height: 16px; display: block; }
-.navicon.ov { background: #99d5c9; }
+.navlogo { width: 28px; height: 28px; display: block; object-fit: contain; }
+.navicon.ov { background: #ffffff; border: 1px solid var(--line); }
 .navicon.pi { background: #b7d0ea; }
 .navicon.an { background: #f0d39a; }
-.navicon.ca { background: #dcc6ee; }
-.navicon.in { background: #f3d7a1; }
+.navicon.ca, .navicon.in { background: transparent; border-radius: 8px; overflow: hidden; }
 .navicon.te { background: #b7e0c2; }
 .navicon.to { background: #d9dee7; }
 .navicon.go { background: #f0c2c2; }
