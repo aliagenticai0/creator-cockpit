@@ -47,7 +47,15 @@ export function emptyDay(day: string): DayBucket {
     likes: 0,
     replies: 0,
     reposts: 0,
+    quotes: 0,
+    bookmarks: 0,
     engagements: 0,
+    follows: 0,
+    unfollows: 0,
+    profileClicks: 0,
+    linkClicks: 0,
+    detailExpands: 0,
+    mediaViews: 0,
   };
 }
 
@@ -67,7 +75,9 @@ export function aggregateDays(posts: RawPost[], days: string[], timeZone: string
     bucket.impressions += metrics.impression_count ?? 0;
     bucket.likes += metrics.like_count ?? 0;
     bucket.replies += metrics.reply_count ?? 0;
-    bucket.reposts += (metrics.retweet_count ?? 0) + (metrics.quote_count ?? 0);
+    bucket.reposts += metrics.retweet_count ?? 0;
+    bucket.quotes += metrics.quote_count ?? 0;
+    bucket.bookmarks += metrics.bookmark_count ?? 0;
     bucket.engagements +=
       (metrics.like_count ?? 0) +
       (metrics.reply_count ?? 0) +

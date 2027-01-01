@@ -8,6 +8,8 @@ No hosted account is required. If you start the app with no credentials, it open
 
 ![Creator Cockpit content pipeline](docs/screenshots/demo-pipeline.png)
 
+![Creator Cockpit analytics breakdown](docs/screenshots/demo-analytics.png)
+
 ![Creator Cockpit bot activity, inbox, and calendar](docs/screenshots/demo-live-panels.png)
 
 ![Creator Cockpit team, goals, and top posts](docs/screenshots/demo-team-goals.png)
@@ -15,10 +17,12 @@ No hosted account is required. If you start the app with no credentials, it open
 ## Features
 
 - Dark app layout with a left sidebar, search, live/sample indicator, last-updated time, and refresh
-- Five KPI cards with animated counters, period-over-period deltas, and sparklines: followers, posts, impressions, engagements, and pipeline cards
-- Area chart with impressions / engagements / posts toggles and 7 / 14 / 30 day ranges
+- Four KPI cards: impressions today, new followers, ideas generated, and posts scheduled
+- Area chart with impressions, engagement, follows, and unfollows, plus 7 / 14 / 30 day ranges
+- Engagement breakdown and an audience panel. Live demographics stay empty because X API v2 does not return them
 - Filterable activity feed (All / Posts / Replies) plus a top-posts list
-- Kanban content pipeline: Idea, Researching, Drafting, Ready for approval, Posted — drag and drop, add cards, progress, and local persistence
+- Kanban content pipeline: Queue, Working, Ready, Approve, Scheduled — drag and drop, add cards, progress, and local persistence
+- Icon sidebar for the main sections
 - Live bot-activity feed, week content calendar, and idea inbox / swipe file
 - Configurable team panel (names and roles) stored on disk
 - Follower goal with a progress bar, also stored locally

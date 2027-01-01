@@ -1,10 +1,18 @@
 export const PIPELINE_COLUMNS = [
-  "Idea",
-  "Researching",
-  "Drafting",
-  "Ready for approval",
-  "Posted",
+  "Queue",
+  "Working",
+  "Ready",
+  "Approve",
+  "Scheduled",
 ] as const;
+
+export const LEGACY_COLUMNS: Record<string, (typeof PIPELINE_COLUMNS)[number]> = {
+  Idea: "Queue",
+  Researching: "Working",
+  Drafting: "Working",
+  "Ready for approval": "Approve",
+  Posted: "Scheduled",
+};
 
 export type PipelineColumn = (typeof PIPELINE_COLUMNS)[number];
 
@@ -19,7 +27,15 @@ export type DayBucket = {
   likes: number;
   replies: number;
   reposts: number;
+  quotes: number;
+  bookmarks: number;
   engagements: number;
+  follows: number;
+  unfollows: number;
+  profileClicks: number;
+  linkClicks: number;
+  detailExpands: number;
+  mediaViews: number;
 };
 
 export type PostRow = {
@@ -121,6 +137,33 @@ export type DashboardError = {
   retryAt?: string;
 };
 
+export type EngagementBreakdown = {
+  likes: number;
+  replies: number;
+  reposts: number;
+  quotes: number;
+  bookmarks: number;
+  profileClicks: number | null;
+  linkClicks: number | null;
+  detailExpands: number | null;
+  mediaViews: number | null;
+  shares: number | null;
+};
+
+export type DemographicSlice = {
+  label: string;
+  pct: number;
+};
+
+export type Demographics = {
+  available: boolean;
+  sample: boolean;
+  note: string;
+  countries: DemographicSlice[];
+  ages: DemographicSlice[];
+  gender: DemographicSlice[];
+};
+
 export type DashboardPayload = {
   mode: DashboardMode;
   sample: boolean;
@@ -133,6 +176,9 @@ export type DashboardPayload = {
   topPosts: PostRow[];
   livePosted: PipelineCard[];
   impressionsAvailable: boolean;
+  followsAvailable: boolean;
+  engagement: EngagementBreakdown;
+  demographics: Demographics;
   cache: {
     hit: boolean;
     ttlSeconds: number;

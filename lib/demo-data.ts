@@ -54,11 +54,11 @@ export function demoAccount(): AccountSnapshot {
 
 export function demoWorkspace(): WorkspaceState {
   const pipeline: PipelineCard[] = [
-    { id: "sample-idea-1", column: "Idea", title: "Sample card: weekly teardown series", meta: "Sample data · series idea", source: "sample", tag: "Series", owner: "Research helper", progress: 10, nextStep: "Collect examples" },
-    { id: "sample-idea-2", column: "Idea", title: "Sample card: notes from reader questions", meta: "Sample data · inbox ideas", source: "sample", tag: "Inbox", owner: "Research helper", progress: 5, nextStep: "Sort questions" },
-    { id: "sample-research-1", column: "Researching", title: "Sample card: collect three opening examples", meta: "Sample data · research", source: "sample", tag: "Research", owner: "Research helper", progress: 45, nextStep: "Pick two openings" },
-    { id: "sample-draft-1", column: "Drafting", title: "Sample card: draft about editing the second paragraph first", meta: "Sample data · draft", source: "sample", tag: "Draft", owner: "Draft helper", progress: 62, nextStep: "Tighten the close" },
-    { id: "sample-ready-1", column: "Ready for approval", title: "Sample card: weekly recap ready for a final read", meta: "Sample data · needs review", source: "sample", tag: "Review", owner: "Review helper", progress: 90, nextStep: "Approve or edit" },
+    { id: "sample-idea-1", column: "Queue", title: "Sample card: weekly teardown series", meta: "Sample data · series idea", source: "sample", tag: "Series", owner: "Research helper", progress: 10, nextStep: "Collect examples" },
+    { id: "sample-idea-2", column: "Queue", title: "Sample card: notes from reader questions", meta: "Sample data · inbox ideas", source: "sample", tag: "Inbox", owner: "Research helper", progress: 5, nextStep: "Sort questions" },
+    { id: "sample-research-1", column: "Working", title: "Sample card: collect three opening examples", meta: "Sample data · research", source: "sample", tag: "Research", owner: "Research helper", progress: 45, nextStep: "Pick two openings" },
+    { id: "sample-draft-1", column: "Ready", title: "Sample card: draft about editing the second paragraph first", meta: "Sample data · draft", source: "sample", tag: "Draft", owner: "Draft helper", progress: 62, nextStep: "Tighten the close" },
+    { id: "sample-ready-1", column: "Approve", title: "Sample card: weekly recap ready for a final read", meta: "Sample data · needs review", source: "sample", tag: "Review", owner: "Review helper", progress: 90, nextStep: "Approve or edit" },
   ];
   const calendar: CalendarSlot[] = [
     { id: "sample-cal-1", weekday: 1, hour: 9, title: "Sample: weekly teardown", kind: "Thread" },
@@ -135,7 +135,20 @@ export function buildDemoDashboard(timeZone: string, cacheTtlSeconds: number): D
     bucket.likes += item.likes;
     bucket.replies += item.replies;
     bucket.reposts += item.reposts;
+    bucket.quotes += row.quotes;
+    bucket.bookmarks += row.bookmarks;
     bucket.engagements += item.likes + item.replies + item.reposts + row.quotes + row.bookmarks;
+  });
+
+  days.forEach((day, index) => {
+    const bucket = dailyMap.get(day);
+    if (!bucket) return;
+    bucket.follows = 2 + (index % 4);
+    bucket.unfollows = index % 5 === 0 ? 1 : 0;
+    bucket.profileClicks = Math.round(bucket.impressions * 0.04);
+    bucket.linkClicks = Math.round(bucket.impressions * 0.02);
+    bucket.detailExpands = Math.round(bucket.impressions * 0.08);
+    bucket.mediaViews = Math.round(bucket.impressions * 0.35);
   });
 
   const daily: DayBucket[] = days.map((day) => dailyMap.get(day) ?? emptyDay(day));
@@ -148,7 +161,7 @@ export function buildDemoDashboard(timeZone: string, cacheTtlSeconds: number): D
   const originals = activity.filter((row) => row.kind !== "Reply");
   const livePosted: PipelineCard[] = originals.slice(0, 8).map((row) => ({
     id: "sample-posted-" + row.id,
-    column: "Posted",
+    column: "Scheduled",
     title: row.text,
     meta: "Sample data · " + row.kind + " · " + row.when + " · " + (row.impressions ?? 0) + " impressions",
     source: "sample",
@@ -166,6 +179,42 @@ export function buildDemoDashboard(timeZone: string, cacheTtlSeconds: number): D
     topPosts: [...activity].sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0)).slice(0, 6),
     livePosted,
     impressionsAvailable: true,
+    followsAvailable: true,
+    engagement: {
+      likes: daily.reduce((sum, day) => sum + day.likes, 0),
+      replies: daily.reduce((sum, day) => sum + day.replies, 0),
+      reposts: daily.reduce((sum, day) => sum + day.reposts, 0),
+      quotes: daily.reduce((sum, day) => sum + day.quotes, 0),
+      bookmarks: daily.reduce((sum, day) => sum + day.bookmarks, 0),
+      profileClicks: daily.reduce((sum, day) => sum + day.profileClicks, 0),
+      linkClicks: daily.reduce((sum, day) => sum + day.linkClicks, 0),
+      detailExpands: daily.reduce((sum, day) => sum + day.detailExpands, 0),
+      mediaViews: daily.reduce((sum, day) => sum + day.mediaViews, 0),
+      shares: daily.reduce((sum, day) => sum + day.reposts + day.quotes, 0),
+    },
+    demographics: {
+      available: true,
+      sample: true,
+      note: "Sample demographics for the demo. X API v2 does not return audience age, gender, or country.",
+      countries: [
+        { label: "United States", pct: 34 },
+        { label: "United Kingdom", pct: 12 },
+        { label: "India", pct: 11 },
+        { label: "Canada", pct: 8 },
+        { label: "Other", pct: 35 },
+      ],
+      ages: [
+        { label: "18-24", pct: 22 },
+        { label: "25-34", pct: 41 },
+        { label: "35-44", pct: 23 },
+        { label: "45+", pct: 14 },
+      ],
+      gender: [
+        { label: "Women", pct: 46 },
+        { label: "Men", pct: 49 },
+        { label: "Other / unknown", pct: 5 },
+      ],
+    },
     cache: { hit: false, ttlSeconds: cacheTtlSeconds, ageSeconds: 0 },
     error: null,
     notice: "Sample data is shown so you can try the dashboard without X credentials. These numbers, posts, and names are invented.",

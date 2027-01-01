@@ -39,6 +39,8 @@ test("aggregates daily metrics and skips reposts", () => {
   assert.equal(days[0].repliesMade, 1);
   assert.equal(days[0].impressions, 14);
   assert.equal(days[0].engagements, 6);
+  assert.equal(days[0].quotes, 0);
+  assert.equal(days[0].bookmarks, 1);
 });
 
 test("builds a row without inventing impressions", () => {

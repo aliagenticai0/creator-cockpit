@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { BigChart, Spark } from "@/components/charts";
+import { BigChart } from "@/components/charts";
 import { ago, compact, fmt, greetingFor, initials, pctChange, zonedParts } from "@/lib/format";
 import { demoBotEvents } from "@/lib/demo-data";
 import { tickDemoDashboard, tickDemoWorkspace } from "@/lib/simulate";
@@ -110,9 +110,9 @@ export function Dashboard() {
   const [query, setQuery] = useState("");
   const [feedFilter, setFeedFilter] = useState<"all" | "posts" | "replies">("all");
   const [range, setRange] = useState<"7" | "14" | "30">("30");
-  const [metric, setMetric] = useState<"impressions" | "engagements" | "posts">("impressions");
+  const [metric, setMetric] = useState<"impressions" | "engagements" | "follows" | "unfollows">("impressions");
   const [draft, setDraft] = useState("");
-  const [draftCol, setDraftCol] = useState<PipelineColumn>("Idea");
+  const [draftCol, setDraftCol] = useState<PipelineColumn>("Queue");
   const [dragId, setDragId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<PipelineColumn | null>(null);
   const [goalInput, setGoalInput] = useState("");
@@ -238,7 +238,6 @@ export function Dashboard() {
   const daily = payload?.daily ?? [];
   const last7 = daily.slice(-7);
   const prev7 = daily.slice(-14, -7);
-  const last14 = daily.slice(-14);
   const span = range === "7" ? 7 : range === "14" ? 14 : 30;
   const view = daily.slice(Math.max(0, daily.length - span));
   const sample = Boolean(payload?.sample);
@@ -250,7 +249,7 @@ export function Dashboard() {
   const postedFromLive = useMemo(() => payload?.livePosted ?? [], [payload]);
   const userCards = useMemo(() => workspace.pipeline.filter((card) => card.source !== "live"), [workspace.pipeline]);
   const shownCards = useMemo(() => {
-    const postedIds = new Set(userCards.filter((card) => card.column === "Posted").map((card) => card.id));
+    const postedIds = new Set(userCards.filter((card) => card.column === "Scheduled").map((card) => card.id));
     const extras = postedFromLive.filter((card) => !postedIds.has(card.id) && !userCards.some((user) => user.id === card.id));
     return [...userCards, ...extras];
   }, [userCards, postedFromLive]);
@@ -260,18 +259,13 @@ export function Dashboard() {
     .filter((item) => feedFilter === "all" || (feedFilter === "replies" ? item.kind === "Reply" : item.kind !== "Reply"))
     .filter((item) => q === "" || item.text.toLowerCase().includes(q));
 
-  const ideas = shownCards.filter((card) => card.column === "Idea" || card.column === "Researching").length;
-  const drafts = shownCards.filter((card) => card.column === "Drafting").length;
-  const ready = shownCards.filter((card) => card.column === "Ready for approval").length;
-  const pipelineOpen = ideas + drafts + ready;
+  const scheduledCards = shownCards.filter((card) => card.column === "Scheduled").length;
 
   const followerHistory = payload?.followerHistory ?? [];
   const followerNow = account?.followers ?? 0;
   const followerPrev = followerHistory.length >= 8 ? followerHistory[followerHistory.length - 8]?.followers : followerHistory[0]?.followers;
   const followerDelta = followerPrev !== undefined && account ? followerNow - followerPrev : null;
-  const postsDelta = pctChange(sum(last7, "posts"), sum(prev7, "posts"));
   const impDelta = pctChange(sum(last7, "impressions"), sum(prev7, "impressions"));
-  const engDelta = pctChange(sum(last7, "engagements"), sum(prev7, "engagements"));
   const impressionsAvailable = Boolean(payload?.impressionsAvailable);
   const goalNum = workspace.goals.followerGoal ?? 0;
   const goalOk = goalNum > 0 && Boolean(account);
@@ -348,14 +342,15 @@ export function Dashboard() {
     persist({ ...workspace, team: workspace.team.filter((member) => member.id !== id) });
   }
 
-  const nav: [string, string, string][] = [
-    ["#overview", "Overview", ""],
-    ["#pipeline", "Pipeline", String(shownCards.length)],
-    ["#calendar", "Calendar", String(workspace.calendar.length)],
-    ["#inbox", "Inbox", String(workspace.ideas.length)],
-    ["#team", "Team", String(workspace.team.length)],
-    ["#top", "Top posts", ""],
-    ["#goals", "Goals", ""],
+  const nav: [string, string, string, string][] = [
+    ["#overview", "Overview", "", "ov"],
+    ["#pipeline", "Pipeline", String(shownCards.length), "pi"],
+    ["#analytics", "Analytics", "", "an"],
+    ["#calendar", "Calendar", String(workspace.calendar.length), "ca"],
+    ["#inbox", "Inbox", String(workspace.ideas.length), "in"],
+    ["#team", "Team", String(workspace.team.length), "te"],
+    ["#top", "Top posts", "", "to"],
+    ["#goals", "Goals", "", "go"],
   ];
 
   const statusLabel = paused ? "Paused" : sample ? "Sample data" : liveOk ? "Live from X" : payload?.error ? "X unavailable" : "Loading";
@@ -377,9 +372,10 @@ export function Dashboard() {
         </div>
         <nav className="nav">
           <div className="navlabel">Workspace</div>
-          {nav.map(([href, label, count], i) => (
+          {nav.map(([href, label, count, icon], i) => (
             <a key={href} href={href} className={i === 0 ? "on" : ""}>
-              {label}
+              <span className={"navicon " + icon} aria-hidden="true">{label.slice(0, 1)}</span>
+              <span>{label}</span>
               {count ? <em>{count}</em> : null}
             </a>
           ))}
@@ -451,114 +447,39 @@ export function Dashboard() {
             </p>
           </div>
 
-          <div className="kpis">
-            <div className="card">
-              <div className="khead">
-                <span>Followers</span>
-                <span>{sample ? "sample" : liveOk ? "live" : "empty"}</span>
-              </div>
-              <div className="kval">{account ? <Counter value={account.followers} /> : "—"}</div>
-              <div className="kdelta">
-                {followerDelta !== null ? (
-                  <>
-                    <b className={followerDelta < 0 ? "down" : ""}>
-                      {followerDelta >= 0 ? "+" : ""}
-                      {followerDelta}
-                    </b>{" "}
-                    vs earlier snapshot
-                  </>
-                ) : (
-                  "Follower history starts after the first live reads"
-                )}
-              </div>
-              {followerHistory.length > 1 ? <Spark values={followerHistory.slice(-14).map((point) => point.followers)} color="#8fbfae" /> : <div className="note">No daily follower history from X; local snapshots fill this in over time.</div>}
-            </div>
-            <div className="card">
-              <div className="khead">
-                <span>Posts and replies</span>
-                <span>7 days</span>
-              </div>
-              <div className="kval">{daily.length ? <Counter value={sum(last7, "posts")} /> : "—"}</div>
-              <div className="kdelta">
-                {postsDelta ? <b className={postsDelta.startsWith("-") ? "down" : ""}>{postsDelta}</b> : null} vs previous 7 days
-                {daily.length ? " · " + sum(last7, "originals") + " posts and quotes" : ""}
-              </div>
-              {last14.length ? <Spark values={last14.map((d) => d.posts)} color="#8fbfae" /> : null}
-            </div>
-            <div className="card">
-              <div className="khead">
-                <span>Impressions</span>
-                <span>7 days</span>
-              </div>
-              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={sum(last7, "impressions")} compactView /> : "—"}</div>
-              <div className="kdelta">
-                {impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null}
-                {impressionsAvailable ? " vs previous 7 days · " + compact(sum(daily, "impressions")) + " in 30 days" : "Impression counts were not returned"}
-              </div>
-              {impressionsAvailable && last14.length ? <Spark values={last14.map((d) => d.impressions)} color="#8fbfae" /> : null}
-            </div>
-            <div className="card">
-              <div className="khead">
-                <span>Engagements</span>
-                <span>7 days</span>
-              </div>
-              <div className="kval">{daily.length ? <Counter value={sum(last7, "engagements")} /> : "—"}</div>
-              <div className="kdelta">
-                {engDelta ? <b className={engDelta.startsWith("-") ? "down" : ""}>{engDelta}</b> : null} vs previous 7 days
-                {daily.length ? " · " + fmt(sum(last7, "likes")) + " likes" : ""}
-              </div>
-              {last14.length ? <Spark values={last14.map((d) => d.engagements)} color="#c3c8cd" /> : null}
-            </div>
-            <div className="card">
-              <div className="khead">
-                <span>Pipeline</span>
-                <span>saved board</span>
-              </div>
-              <div className="kval">
-                <Counter value={pipelineOpen} />
-              </div>
-              <div className="kdelta">
-                {ideas} {ideas === 1 ? "idea" : "ideas"} · {drafts} drafting · {ready} ready for approval
-              </div>
-              <div className="note" style={{ marginTop: 6 }}>
-                {postedFromLive.length} recent posts and quotes{sample ? ", sample" : liveOk ? ", live" : ""}
-              </div>
-            </div>
-          </div>
-
           <div className="kpis kpis-4">
+            <div className="card">
+              <div className="khead"><span>Impressions today</span><span>{sample ? "sample" : liveOk ? "live" : "empty"}</span></div>
+              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={daily[daily.length - 1]?.impressions ?? 0} compactView /> : "—"}</div>
+              <div className="kdelta">{impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null} vs previous 7 days</div>
+            </div>
             <div className="card">
               <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
               <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
-              <div className="kdelta">Change versus the earlier stored snapshot</div>
+              <div className="kdelta">{account ? fmt(account.followers) + " followers now" : "Follower history starts after the first live reads"}</div>
             </div>
             <div className="card">
-              <div className="khead"><span>Ideas in inbox</span><span>local</span></div>
+              <div className="khead"><span>Ideas generated</span><span>inbox</span></div>
               <div className="kval"><Counter value={ideaCount} /></div>
-              <div className="kdelta">Saved idea inbox and swipe file</div>
+              <div className="kdelta">from the local idea inbox</div>
             </div>
             <div className="card">
-              <div className="khead"><span>Scheduled</span><span>this week</span></div>
-              <div className="kval"><Counter value={scheduledCount} /></div>
-              <div className="kdelta">Calendar slots stored on this machine</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>Open drafts</span><span>pipeline</span></div>
-              <div className="kval"><Counter value={drafts + ready} /></div>
-              <div className="kdelta">{ready} ready for approval</div>
+              <div className="khead"><span>Posts scheduled</span><span>this week</span></div>
+              <div className="kval"><Counter value={Math.max(scheduledCount, scheduledCards)} /></div>
+              <div className="kdelta">calendar slots and scheduled cards</div>
             </div>
           </div>
 
           <div className="mid">
             <Panel
-              title={metric === "impressions" ? "Impressions" : metric === "engagements" ? "Engagements" : "Posts published"}
+              title={metric === "impressions" ? "Impressions" : metric === "engagements" ? "Engagement" : metric === "follows" ? "Follows" : "Unfollows"}
               sub={"last " + span + " days"}
               right={
                 <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
                   <div className="seg">
-                    {(["impressions", "engagements", "posts"] as const).map((item) => (
+                    {(["impressions", "engagements", "follows", "unfollows"] as const).map((item) => (
                       <button key={item} className={metric === item ? "on" : ""} onClick={() => setMetric(item)}>
-                        {item === "impressions" ? "Impressions" : item === "engagements" ? "Engagements" : "Posts"}
+                        {item === "impressions" ? "Impressions" : item === "engagements" ? "Engagement" : item === "follows" ? "Follows" : "Unfollows"}
                       </button>
                     ))}
                   </div>
@@ -574,6 +495,8 @@ export function Dashboard() {
             >
               {metric === "impressions" && !impressionsAvailable ? (
                 <div className="empty">Impression counts are unavailable for this account or API response.</div>
+              ) : (metric === "follows" || metric === "unfollows") && !payload?.followsAvailable ? (
+                <div className="empty">Follows and unfollows need X post analytics. They stay empty instead of showing guessed numbers.</div>
               ) : (
                 <BigChart days={view} metric={metric} />
               )}
@@ -628,6 +551,65 @@ export function Dashboard() {
             </Panel>
           </div>
 
+          <div className="two" id="analytics">
+            <Panel title="Engagement breakdown" sub={sample ? "sample, last 30 days" : "last 30 days"}>
+              <div className="breaklist">
+                {[
+                  ["Likes", payload?.engagement.likes],
+                  ["Replies", payload?.engagement.replies],
+                  ["Reposts", payload?.engagement.reposts],
+                  ["Quotes", payload?.engagement.quotes],
+                  ["Bookmarks", payload?.engagement.bookmarks],
+                  ["Profile clicks", payload?.engagement.profileClicks],
+                  ["Link clicks", payload?.engagement.linkClicks],
+                  ["Detail expands", payload?.engagement.detailExpands],
+                  ["Media views", payload?.engagement.mediaViews],
+                ].map(([label, value]) => {
+                  const max = Math.max(1, payload?.engagement.likes ?? 1, payload?.engagement.mediaViews ?? 1);
+                  const n = typeof value === "number" ? value : null;
+                  return (
+                    <div key={String(label)} className="breakrow">
+                      <span>{label}</span>
+                      <div className="goalbar"><i style={{ width: n === null ? "0%" : Math.min(100, (n / max) * 100) + "%" }} /></div>
+                      <b>{n === null ? "—" : fmt(n)}</b>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="note">
+                {sample ? "Sample data. " : ""}
+                Public counts come from posts. Profile clicks, link clicks, expands, and media views need X post analytics.
+              </p>
+            </Panel>
+            <Panel title="Audience" sub={payload?.demographics.sample ? "sample" : "demographics"}>
+              {payload?.demographics.available ? (
+                <div className="demo-grid">
+                  {(
+                    [
+                      { title: "Countries", rows: payload.demographics.countries },
+                      { title: "Age", rows: payload.demographics.ages },
+                      { title: "Gender", rows: payload.demographics.gender },
+                    ] as const
+                  ).map((group) => (
+                    <div key={group.title}>
+                      <div className="navlabel" style={{ padding: 0 }}>{group.title}</div>
+                      {group.rows.map((row) => (
+                        <div key={row.label} className="breakrow">
+                          <span>{row.label}</span>
+                          <div className="goalbar"><i style={{ width: row.pct + "%" }} /></div>
+                          <b>{row.pct}%</b>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty">{payload?.demographics.note ?? "Audience demographics are unavailable."}</div>
+              )}
+              <p className="note">{payload?.demographics.note}</p>
+            </Panel>
+          </div>
+
           <Panel
             id="pipeline"
             title="Content pipeline"
@@ -657,7 +639,7 @@ export function Dashboard() {
             <div className="board" onPointerMove={dragOver} onPointerUp={dropOn}>
               {PIPELINE_COLUMNS.map((column) => {
                 const items = shownCards.filter((card) => card.column === column);
-                const color = column === "Posted" ? "#8fbfae" : column === "Drafting" ? "#c3c8cd" : column === "Ready for approval" ? "#d9b36a" : "#6f787f";
+                const color = column === "Scheduled" ? "#8fbfae" : column === "Ready" ? "#c3c8cd" : column === "Approve" ? "#d9b36a" : column === "Working" ? "#7aa2c8" : "#6f787f";
                 return (
                   <div key={column} className={"col" + (overCol === column && dragId ? " over" : "")} data-col={column}>
                     <div className="colhead">

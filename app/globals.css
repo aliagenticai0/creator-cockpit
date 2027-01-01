@@ -32,7 +32,7 @@ html, body {
   font-size: 13px;
   line-height: 1.45;
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: 228px minmax(0, 1fr);
 }
 .cockpit a { color: inherit; text-decoration: none; }
 .cockpit button, .cockpit input, .cockpit select, .cockpit textarea { font: inherit; color: inherit; }
@@ -57,12 +57,30 @@ html, body {
 .brand span { color: var(--dim); font-size: 11px; }
 .navlabel { color: var(--dim); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
 .nav a {
-  display: flex; justify-content: space-between; padding: 7px 8px; border-radius: 8px; color: var(--muted);
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: 10px; color: var(--muted);
   transition: background .18s, color .18s, transform .18s;
 }
 .nav a:hover { background: var(--panel2); color: var(--text); transform: translateX(2px); }
 .nav a.on { background: var(--panel2); color: var(--text); }
 .nav a em { font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; }
+.navicon {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; color: #0f1113;
+}
+.navicon.ov { background: #8fbfae; }
+.navicon.pi { background: #7aa2c8; }
+.navicon.an { background: #d9b36a; }
+.navicon.ca { background: #c3a6d8; }
+.navicon.in { background: #e0b15a; }
+.navicon.te { background: #8fbfae; }
+.navicon.to { background: #c3c8cd; }
+.navicon.go { background: #d98989; }
+.breaklist, .demo-grid { display: flex; flex-direction: column; gap: 8px; }
+.breakrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 52px; gap: 8px; align-items: center; }
+.breakrow span { color: var(--muted); }
+.breakrow b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.breakrow .goalbar { margin-top: 0; }
 .sidefoot { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; }
 .main { min-width: 0; }
 .top {
@@ -125,7 +143,7 @@ html, body {
 .mid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 12px; }
 .mid > *, .two > *, .kpis > *, .board > * { min-width: 0; }
 .card, .col { min-width: 0; }
-#overview, #pipeline, #team, #top, #goals { scroll-margin-top: 76px; }
+#overview, #pipeline, #analytics, #calendar, #inbox, #team, #top, #goals { scroll-margin-top: 76px; }
 .panelhead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .panelhead h2 { margin: 0; font-size: 14px; font-weight: 600; }
 .panelhead .sub { color: var(--dim); font-weight: 400; }

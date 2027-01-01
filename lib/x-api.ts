@@ -173,3 +173,49 @@ export async function fetchUserPosts(userId: string, config: AppConfig = readCon
 
   return posts;
 }
+
+export type AnalyticsMetrics = {
+  impressions?: number | null;
+  engagements?: number | null;
+  follows?: number | null;
+  unfollows?: number | null;
+  likes?: number | null;
+  replies?: number | null;
+  retweets?: number | null;
+  quote_tweets?: number | null;
+  bookmarks?: number | null;
+  user_profile_clicks?: number | null;
+  url_clicks?: number | null;
+  detail_expands?: number | null;
+  media_views?: number | null;
+  shares?: number | null;
+};
+
+export type AnalyticsRow = {
+  id: string;
+  timestamped_metrics?: { timestamp?: string; metrics?: AnalyticsMetrics }[];
+};
+
+export async function fetchPostAnalytics(
+  ids: string[],
+  startTime: string,
+  endTime: string,
+  config: AppConfig = readConfig(),
+): Promise<AnalyticsRow[]> {
+  if (ids.length === 0) return [];
+  const rows: AnalyticsRow[] = [];
+  const fields = "impressions,engagements,follows,unfollows,likes,replies,retweets,quote_tweets,bookmarks,user_profile_clicks,url_clicks,detail_expands,media_views,shares,timestamped_metrics";
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const params = new URLSearchParams({
+      ids: chunk.join(","),
+      start_time: startTime,
+      end_time: endTime,
+      granularity: "daily",
+      "analytics.fields": fields,
+    });
+    const result = await xGet<{ data?: AnalyticsRow[] }>("/tweets/analytics?" + params.toString(), config);
+    rows.push(...(result.data.data ?? []));
+  }
+  return rows;
+}

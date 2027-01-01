@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dataDir, dataFile } from "./paths";
 import {
+  LEGACY_COLUMNS,
   PIPELINE_COLUMNS,
   type CalendarSlot,
   type FollowerPoint,
@@ -45,16 +46,19 @@ function isDemoSeed(stored: StoredWorkspace): boolean {
   return cards.some((card) => card.source === "sample") || team.some((member) => typeof member.id === "string" && member.id.startsWith("sample-"));
 }
 
-function isColumn(value: unknown): value is PipelineColumn {
-  return typeof value === "string" && (PIPELINE_COLUMNS as readonly string[]).includes(value);
+function normalizeColumn(value: unknown): PipelineColumn | null {
+  if (typeof value !== "string") return null;
+  if ((PIPELINE_COLUMNS as readonly string[]).includes(value)) return value as PipelineColumn;
+  return LEGACY_COLUMNS[value] ?? null;
 }
 
 function sanitizeCard(card: Partial<PipelineCard>, fallbackSource: PipelineCard["source"]): PipelineCard | null {
   if (!card || typeof card.id !== "string" || typeof card.title !== "string") return null;
-  if (!isColumn(card.column)) return null;
+  const column = normalizeColumn(card.column);
+  if (!column) return null;
   return {
     id: card.id,
-    column: card.column,
+    column,
     title: card.title.slice(0, 500),
     meta: typeof card.meta === "string" ? card.meta.slice(0, 200) : "",
     href: typeof card.href === "string" ? card.href : undefined,

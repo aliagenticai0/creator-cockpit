@@ -28,7 +28,7 @@ export function BigChart({
   metric,
 }: {
   days: DayBucket[];
-  metric: "impressions" | "engagements" | "posts";
+  metric: "impressions" | "engagements" | "follows" | "unfollows";
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const w = 760;
@@ -37,7 +37,8 @@ export function BigChart({
   const padR = 16;
   const padT = 18;
   const padB = 30;
-  const vals = days.map((d) => (metric === "impressions" ? d.impressions : metric === "engagements" ? d.engagements : d.posts));
+  const vals = days.map((d) => (metric === "impressions" ? d.impressions : metric === "engagements" ? d.engagements : metric === "follows" ? d.follows : d.unfollows));
+  const metricLabel = metric === "impressions" ? "impressions" : metric === "engagements" ? "engagements" : metric === "follows" ? "follows" : "unfollows";
   const rawMax = Math.max(1, ...vals);
   const step = rawMax > 2000 ? 1000 : rawMax > 1000 ? 500 : rawMax > 200 ? 100 : rawMax > 50 ? 25 : 10;
   const max = Math.ceil(rawMax / step) * step;
@@ -103,7 +104,7 @@ export function BigChart({
               {dayLabel(days[hv].day)}
             </text>
             <text x={10} y={37} fill="#e8eaec" fontSize={13} fontWeight={600}>
-              {fmt(vals[hv])} {metric === "impressions" ? "impressions" : metric === "engagements" ? "engagements" : "posts"}
+              {fmt(vals[hv])} {metricLabel}
             </text>
           </g>
         </g>

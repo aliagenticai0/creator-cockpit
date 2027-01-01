@@ -1,11 +1,11 @@
 import { PIPELINE_COLUMNS, type BotEvent, type DashboardPayload, type PipelineCard, type WorkspaceState } from "./types";
 
 const NEXT_COLUMN: Record<string, (typeof PIPELINE_COLUMNS)[number] | null> = {
-  Idea: "Researching",
-  Researching: "Drafting",
-  Drafting: "Ready for approval",
-  "Ready for approval": "Posted",
-  Posted: null,
+  Queue: "Working",
+  Working: "Ready",
+  Ready: "Approve",
+  Approve: "Scheduled",
+  Scheduled: null,
 };
 
 const SAMPLE_EVENTS = [
@@ -25,6 +25,7 @@ export function tickDemoDashboard(payload: DashboardPayload, step: number): Dash
       impressions: day.impressions + 8 + (step % 5),
       engagements: day.engagements + (step % 2),
       likes: day.likes + (step % 2),
+      follows: day.follows + (step % 2),
     };
   });
   const followerHistory = payload.followerHistory.map((point, index) =>
@@ -39,6 +40,10 @@ export function tickDemoDashboard(payload: DashboardPayload, step: number): Dash
     },
     daily,
     followerHistory,
+    engagement: {
+      ...payload.engagement,
+      likes: payload.engagement.likes + (step % 2),
+    },
     activity: payload.activity.map((row, index) =>
       index === 0 && row.impressions !== null ? { ...row, impressions: row.impressions + bump } : row,
     ),
@@ -50,19 +55,19 @@ export function tickDemoDashboard(payload: DashboardPayload, step: number): Dash
 
 export function tickDemoWorkspace(workspace: WorkspaceState, step: number): { workspace: WorkspaceState; event: BotEvent } {
   const movable = workspace.pipeline.filter((card) => card.source === "sample" && NEXT_COLUMN[card.column]);
-  const recyclable = workspace.pipeline.filter((card) => card.source === "sample" && card.column === "Posted" && card.meta.includes("auto-moved"));
+  const recyclable = workspace.pipeline.filter((card) => card.source === "sample" && card.column === "Scheduled" && card.meta.includes("auto-moved"));
   const target = movable[step % Math.max(1, movable.length)] ?? recyclable[0];
   const pipeline = workspace.pipeline.map((card) => {
     if (!target || card.id !== target.id) {
-      if (typeof card.progress === "number" && card.column !== "Posted") {
+      if (typeof card.progress === "number" && card.column !== "Scheduled") {
         return { ...card, progress: Math.min(96, card.progress + 4) };
       }
       return card;
     }
-    if (card.column === "Posted") {
+    if (card.column === "Scheduled") {
       return {
         ...card,
-        column: "Idea" as const,
+        column: "Queue" as const,
         progress: 8,
         nextStep: "Collect examples",
         meta: "Sample data · recycled",
@@ -73,20 +78,20 @@ export function tickDemoWorkspace(workspace: WorkspaceState, step: number): { wo
     return {
       ...card,
       column: next,
-      progress: next === "Posted" ? 100 : Math.min(92, (card.progress ?? 20) + 18),
-      nextStep: next === "Posted" ? "Published in sample mode" : "Continue sample workflow",
+      progress: next === "Scheduled" ? 100 : Math.min(92, (card.progress ?? 20) + 18),
+      nextStep: next === "Scheduled" ? "Scheduled in sample mode" : "Continue sample workflow",
       meta: "Sample data · auto-moved",
     } satisfies PipelineCard;
   });
 
-  const openSample = pipeline.filter((card) => card.source === "sample" && card.column !== "Posted");
+  const openSample = pipeline.filter((card) => card.source === "sample" && card.column !== "Scheduled");
   if (openSample.length < 2) {
-    const recycle = pipeline.find((card) => card.source === "sample" && card.column === "Posted" && (card.meta.includes("auto-moved") || card.meta.includes("recycled")));
+    const recycle = pipeline.find((card) => card.source === "sample" && card.column === "Scheduled" && (card.meta.includes("auto-moved") || card.meta.includes("recycled")));
     if (recycle) {
       const index = pipeline.findIndex((card) => card.id === recycle.id);
       pipeline[index] = {
         ...recycle,
-        column: "Idea",
+        column: "Queue",
         progress: 8,
         nextStep: "Collect examples",
         meta: "Sample data · recycled",

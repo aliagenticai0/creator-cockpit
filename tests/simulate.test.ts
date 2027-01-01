@@ -26,7 +26,7 @@ test("demo simulation recycles posted sample cards so the board keeps moving", (
   for (let step = 1; step <= 30; step += 1) {
     workspace = tickDemoWorkspace(workspace, step).workspace;
   }
-  const open = workspace.pipeline.filter((card) => card.column !== "Posted");
+  const open = workspace.pipeline.filter((card) => card.column !== "Scheduled");
   assert.ok(open.length > 0);
   assert.ok(workspace.ideas.length <= 8);
 });
