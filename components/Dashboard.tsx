@@ -451,7 +451,7 @@ export function Dashboard() {
             </p>
           </div>
 
-          <div className="mid">
+          <div className="graph-block">
             <Panel
               title={metric === "impressions" ? "Impressions" : metric === "engagements" ? "Engagement" : metric === "follows" ? "Follows" : "Unfollows"}
               sub={"last " + span + " days"}
@@ -518,8 +518,32 @@ export function Dashboard() {
                 </p>
               </div>
             </Panel>
+          </div>
 
-            <Panel
+          <div className="kpis kpis-4">
+            <div className="card">
+              <div className="khead"><span>Impressions today</span><span>{sample ? "sample" : liveOk ? "live" : "empty"}</span></div>
+              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={daily[daily.length - 1]?.impressions ?? 0} compactView /> : "—"}</div>
+              <div className="kdelta">{impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null} vs previous 7 days</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
+              <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
+              <div className="kdelta">{account ? fmt(account.followers) + " followers now" : "Follower history starts after the first live reads"}</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Ideas generated</span><span>inbox</span></div>
+              <div className="kval"><Counter value={ideaCount} /></div>
+              <div className="kdelta">from the local idea inbox</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Posts scheduled</span><span>this week</span></div>
+              <div className="kval"><Counter value={Math.max(scheduledCount, scheduledCards)} /></div>
+              <div className="kdelta">calendar slots and scheduled cards</div>
+            </div>
+          </div>
+
+          <Panel
               title="Activity"
               sub={sample ? "sample posts" : liveOk ? "your latest posts" : "empty"}
               right={
@@ -561,31 +585,7 @@ export function Dashboard() {
                 })}
               </div>
               <p className="note">Search in the top bar filters this feed. Mentions from other people are not loaded.</p>
-            </Panel>
-          </div>
-
-          <div className="kpis kpis-4">
-            <div className="card">
-              <div className="khead"><span>Impressions today</span><span>{sample ? "sample" : liveOk ? "live" : "empty"}</span></div>
-              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={daily[daily.length - 1]?.impressions ?? 0} compactView /> : "—"}</div>
-              <div className="kdelta">{impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null} vs previous 7 days</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
-              <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
-              <div className="kdelta">{account ? fmt(account.followers) + " followers now" : "Follower history starts after the first live reads"}</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>Ideas generated</span><span>inbox</span></div>
-              <div className="kval"><Counter value={ideaCount} /></div>
-              <div className="kdelta">from the local idea inbox</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>Posts scheduled</span><span>this week</span></div>
-              <div className="kval"><Counter value={Math.max(scheduledCount, scheduledCards)} /></div>
-              <div className="kdelta">calendar slots and scheduled cards</div>
-            </div>
-          </div>
+          </Panel>
 
           <Panel title="Audience" sub={payload?.demographics.sample ? "sample" : "demographics"}>
               {payload?.demographics.available ? (
