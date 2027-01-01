@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { BigChart } from "@/components/charts";
+import { CockpitLogo, NavIcon } from "@/components/icons";
 import { ago, compact, fmt, greetingFor, initials, pctChange, zonedParts } from "@/lib/format";
 import { demoBotEvents } from "@/lib/demo-data";
 import { tickDemoDashboard, tickDemoWorkspace } from "@/lib/simulate";
@@ -364,7 +365,7 @@ export function Dashboard() {
     <div className="cockpit">
       <aside className="side">
         <div className="brand">
-          <div className="logo">CC</div>
+          <CockpitLogo />
           <div>
             <b>Creator Cockpit</b>
             <span>Self-hosted X dashboard</span>
@@ -374,7 +375,7 @@ export function Dashboard() {
           <div className="navlabel">Workspace</div>
           {nav.map(([href, label, count, icon], i) => (
             <a key={href} href={href} className={i === 0 ? "on" : ""}>
-              <span className={"navicon " + icon} aria-hidden="true">{label.slice(0, 1)}</span>
+              <span className={"navicon " + icon} aria-hidden="true"><NavIcon name={icon} /></span>
               <span>{label}</span>
               {count ? <em>{count}</em> : null}
             </a>
@@ -451,8 +452,33 @@ export function Dashboard() {
             </p>
           </div>
 
+          <div className="kpis kpis-4">
+            <div className="card">
+              <div className="khead"><span>Impressions today</span><span>{sample ? "sample" : liveOk ? "live" : "empty"}</span></div>
+              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={daily[daily.length - 1]?.impressions ?? 0} compactView /> : "—"}</div>
+              <div className="kdelta">{impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null} vs previous 7 days</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
+              <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
+              <div className="kdelta">{account ? fmt(account.followers) + " followers now" : "Follower history starts after the first live reads"}</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Ideas generated</span><span>inbox</span></div>
+              <div className="kval"><Counter value={ideaCount} /></div>
+              <div className="kdelta">from the local idea inbox</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Posts scheduled</span><span>this week</span></div>
+              <div className="kval"><Counter value={Math.max(scheduledCount, scheduledCards)} /></div>
+              <div className="kdelta">calendar slots and scheduled cards</div>
+            </div>
+          </div>
+
+
           <div className="graph-block">
             <Panel
+              id="analytics"
               title={metric === "impressions" ? "Impressions" : metric === "engagements" ? "Engagement" : metric === "follows" ? "Follows" : "Unfollows"}
               sub={"last " + span + " days"}
               right={
@@ -485,135 +511,8 @@ export function Dashboard() {
                 {sample ? "Sample data. " : ""}
                 Each point is the lifetime total of posts published that day ({timezone}). Today is partial.
               </p>
-              <div className="graph-break" id="analytics">
-                <div className="panelhead">
-                  <h2>Engagement breakdown <span className="sub">{sample ? "sample, last 30 days" : "last 30 days"}</span></h2>
-                </div>
-                <div className="breaklist">
-                  {[
-                    ["Likes", payload?.engagement.likes],
-                    ["Replies", payload?.engagement.replies],
-                    ["Reposts", payload?.engagement.reposts],
-                    ["Quotes", payload?.engagement.quotes],
-                    ["Bookmarks", payload?.engagement.bookmarks],
-                    ["Profile clicks", payload?.engagement.profileClicks],
-                    ["Link clicks", payload?.engagement.linkClicks],
-                    ["Detail expands", payload?.engagement.detailExpands],
-                    ["Media views", payload?.engagement.mediaViews],
-                  ].map(([label, value]) => {
-                    const max = Math.max(1, payload?.engagement.likes ?? 1, payload?.engagement.mediaViews ?? 1);
-                    const n = typeof value === "number" ? value : null;
-                    return (
-                      <div key={String(label)} className="breakrow">
-                        <span>{label}</span>
-                        <div className="goalbar"><i style={{ width: n === null ? "0%" : Math.min(100, (n / max) * 100) + "%" }} /></div>
-                        <b>{n === null ? "—" : fmt(n)}</b>
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="note">
-                  {sample ? "Sample data. " : ""}
-                  Public counts come from posts. Profile clicks, link clicks, expands, and media views need X post analytics.
-                </p>
-              </div>
             </Panel>
           </div>
-
-          <div className="kpis kpis-4">
-            <div className="card">
-              <div className="khead"><span>Impressions today</span><span>{sample ? "sample" : liveOk ? "live" : "empty"}</span></div>
-              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={daily[daily.length - 1]?.impressions ?? 0} compactView /> : "—"}</div>
-              <div className="kdelta">{impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null} vs previous 7 days</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
-              <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
-              <div className="kdelta">{account ? fmt(account.followers) + " followers now" : "Follower history starts after the first live reads"}</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>Ideas generated</span><span>inbox</span></div>
-              <div className="kval"><Counter value={ideaCount} /></div>
-              <div className="kdelta">from the local idea inbox</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>Posts scheduled</span><span>this week</span></div>
-              <div className="kval"><Counter value={Math.max(scheduledCount, scheduledCards)} /></div>
-              <div className="kdelta">calendar slots and scheduled cards</div>
-            </div>
-          </div>
-
-          <Panel
-              title="Activity"
-              sub={sample ? "sample posts" : liveOk ? "your latest posts" : "empty"}
-              right={
-                <div className="seg">
-                  {(["all", "posts", "replies"] as const).map((item) => (
-                    <button key={item} className={feedFilter === item ? "on" : ""} onClick={() => setFeedFilter(item)}>
-                      {item === "all" ? "All" : item === "posts" ? "Posts" : "Replies"}
-                    </button>
-                  ))}
-                </div>
-              }
-            >
-              <div className="feed">
-                {activity.length === 0 ? <div className="empty">{payload?.error ? "No activity to show until X data loads." : "Nothing matches this filter."}</div> : null}
-                {activity.map((item) => {
-                  const inner = (
-                    <>
-                      <span className={"badge" + (item.kind !== "Reply" ? " mint" : "")}>{item.kind === "Reply" ? "RE" : item.kind === "Quote" ? "QU" : "PO"}</span>
-                      <span className="ftext">
-                        <div>{item.text}</div>
-                        <small>
-                          {item.kind}
-                          {item.impressions !== null ? " · " + fmt(item.impressions) + " impressions" : ""}
-                          {sample ? " · sample" : ""}
-                        </small>
-                      </span>
-                      <span className="ftime">{item.when}</span>
-                    </>
-                  );
-                  return item.href ? (
-                    <a key={item.id} className="fitem" href={item.href} target="_blank" rel="noreferrer">
-                      {inner}
-                    </a>
-                  ) : (
-                    <div key={item.id} className="fitem">
-                      {inner}
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="note">Search in the top bar filters this feed. Mentions from other people are not loaded.</p>
-          </Panel>
-
-          <Panel title="Audience" sub={payload?.demographics.sample ? "sample" : "demographics"}>
-              {payload?.demographics.available ? (
-                <div className="demo-grid">
-                  {(
-                    [
-                      { title: "Countries", rows: payload.demographics.countries },
-                      { title: "Age", rows: payload.demographics.ages },
-                      { title: "Gender", rows: payload.demographics.gender },
-                    ] as const
-                  ).map((group) => (
-                    <div key={group.title}>
-                      <div className="navlabel" style={{ padding: 0 }}>{group.title}</div>
-                      {group.rows.map((row) => (
-                        <div key={row.label} className="breakrow">
-                          <span>{row.label}</span>
-                          <div className="goalbar"><i style={{ width: row.pct + "%" }} /></div>
-                          <b>{row.pct}%</b>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="empty">{payload?.demographics.note ?? "Audience demographics are unavailable."}</div>
-              )}
-              <p className="note">{payload?.demographics.note}</p>
-          </Panel>
 
           <Panel
             id="pipeline"
@@ -698,6 +597,52 @@ export function Dashboard() {
                 );
               })}
             </div>
+          </Panel>
+
+
+
+          <Panel
+              title="Activity"
+              sub={sample ? "sample posts" : liveOk ? "your latest posts" : "empty"}
+              right={
+                <div className="seg">
+                  {(["all", "posts", "replies"] as const).map((item) => (
+                    <button key={item} className={feedFilter === item ? "on" : ""} onClick={() => setFeedFilter(item)}>
+                      {item === "all" ? "All" : item === "posts" ? "Posts" : "Replies"}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              <div className="feed">
+                {activity.length === 0 ? <div className="empty">{payload?.error ? "No activity to show until X data loads." : "Nothing matches this filter."}</div> : null}
+                {activity.map((item) => {
+                  const inner = (
+                    <>
+                      <span className={"badge" + (item.kind !== "Reply" ? " mint" : "")}>{item.kind === "Reply" ? "RE" : item.kind === "Quote" ? "QU" : "PO"}</span>
+                      <span className="ftext">
+                        <div>{item.text}</div>
+                        <small>
+                          {item.kind}
+                          {item.impressions !== null ? " · " + fmt(item.impressions) + " impressions" : ""}
+                          {sample ? " · sample" : ""}
+                        </small>
+                      </span>
+                      <span className="ftime">{item.when}</span>
+                    </>
+                  );
+                  return item.href ? (
+                    <a key={item.id} className="fitem" href={item.href} target="_blank" rel="noreferrer">
+                      {inner}
+                    </a>
+                  ) : (
+                    <div key={item.id} className="fitem">
+                      {inner}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="note">Search in the top bar filters this feed. Mentions from other people are not loaded.</p>
           </Panel>
 
           <div className="two">

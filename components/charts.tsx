@@ -98,13 +98,19 @@ export function BigChart({
         <g>
           <line x1={x(hv)} x2={x(hv)} y1={padT} y2={y(0)} stroke="#9ca3af" strokeDasharray="3 3" />
           <circle cx={x(hv)} cy={y(vals[hv])} r={4.5} fill="#111827" />
-          <g transform={"translate(" + Math.min(w - 190, Math.max(padL, x(hv) + 10)) + "," + Math.max(4, y(vals[hv]) - 58) + ")"}>
-            <rect width={176} height={50} rx={8} fill="#ffffff" stroke="#e5e7eb" />
+          <g transform={"translate(" + Math.min(w - 210, Math.max(padL, x(hv) + 10)) + "," + Math.max(4, y(vals[hv]) - 86) + ")"}>
+            <rect width={196} height={78} rx={8} fill="#ffffff" stroke="#e5e7eb" />
             <text x={10} y={18} fill="#6b7280" fontSize={11}>
               {dayLabel(days[hv].day)}
             </text>
             <text x={10} y={37} fill="#111827" fontSize={13} fontWeight={600}>
               {fmt(vals[hv])} {metricLabel}
+            </text>
+            <text x={10} y={54} fill="#6b7280" fontSize={10}>
+              {fmt(days[hv].likes)} likes · {fmt(days[hv].replies)} replies · {fmt(days[hv].reposts)} reposts
+            </text>
+            <text x={10} y={68} fill="#6b7280" fontSize={10}>
+              {fmt(days[hv].bookmarks)} bookmarks · {fmt(days[hv].quotes)} quotes
             </text>
           </g>
         </g>
