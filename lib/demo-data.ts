@@ -61,17 +61,25 @@ export function demoWorkspace(): WorkspaceState {
     { id: "sample-ready-1", column: "Approve", title: "Sample card: weekly recap ready for a final read", meta: "Sample data · needs review", source: "sample", tag: "Review", owner: "Review helper", progress: 90, nextStep: "Approve or edit" },
   ];
   const calendar: CalendarSlot[] = [
-    { id: "sample-cal-1", weekday: 1, hour: 9, title: "Sample: weekly teardown", kind: "Thread" },
-    { id: "sample-cal-2", weekday: 2, hour: 12, title: "Sample: reader question reply block", kind: "Replies" },
-    { id: "sample-cal-3", weekday: 3, hour: 15, title: "Sample: draft review", kind: "Draft" },
-    { id: "sample-cal-4", weekday: 4, hour: 9, title: "Sample: short post", kind: "Post" },
-    { id: "sample-cal-5", weekday: 5, hour: 17, title: "Sample: weekly recap", kind: "Post" },
+    { id: "sample-cal-1", weekday: 1, hour: 9, title: "Sample teardown note", kind: "Thread" },
+    { id: "sample-cal-2", weekday: 2, hour: 12, title: "Sample reply block", kind: "Post" },
+    { id: "sample-cal-3", weekday: 3, hour: 12, title: "Sample hook swipe", kind: "Post" },
+    { id: "sample-cal-4", weekday: 4, hour: 9, title: "Sample 2026 note", kind: "Article" },
+    { id: "sample-cal-5", weekday: 4, hour: 19, title: "Sample comparison", kind: "Graphic" },
+    { id: "sample-cal-6", weekday: 5, hour: 9, title: "Sample short post", kind: "Post" },
+    { id: "sample-cal-7", weekday: 5, hour: 15, title: "Sample series draft", kind: "Thread" },
+    { id: "sample-cal-8", weekday: 5, hour: 19, title: "Sample weekly recap", kind: "Post" },
+    { id: "sample-cal-9", weekday: 6, hour: 12, title: "Sample stop-scrolling note", kind: "Post" },
+    { id: "sample-cal-10", weekday: 6, hour: 15, title: "Sample AI stack note", kind: "Article" },
+    { id: "sample-cal-11", weekday: 0, hour: 12, title: "Sample best-times note", kind: "Article" },
+    { id: "sample-cal-12", weekday: 0, hour: 19, title: "Sample brand teardown", kind: "Thread" },
   ];
   const ideas: IdeaItem[] = [
-    { id: "sample-inbox-1", text: "Sample idea: stop collecting hooks that never get a second pass.", tag: "Hook", meta: "Sample inbox" },
-    { id: "sample-inbox-2", text: "Sample idea: a short note on keeping a parking lot for unfinished drafts.", tag: "Post", meta: "Sample inbox" },
-    { id: "sample-inbox-3", text: "Sample swipe: a clear before-and-after opening.", tag: "Swipe", meta: "Sample inbox" },
-    { id: "sample-inbox-4", text: "Sample idea: weekly recap format with three bullets.", tag: "Framework", meta: "Sample inbox" },
+    { id: "sample-inbox-1", text: "Sample: gap found, nobody covers AI for coaches", tag: "Trend", meta: "Niche Research · 4 angles" },
+    { id: "sample-inbox-2", text: "Sample: creator payouts breakdown", tag: "Idea", meta: "Idea Engine · 4 angles" },
+    { id: "sample-inbox-3", text: "Sample swipe: image post outlier, 11x", tag: "Outlier", meta: "Added to swipe file" },
+    { id: "sample-inbox-4", text: "Sample: competitor launched a newsletter", tag: "Swipe", meta: "Competitor Watch · updated" },
+    { id: "sample-inbox-5", text: "Sample: stop scrolling for ideas", tag: "Hook", meta: "Hook Lab · closer" },
   ];
   const team: TeamMember[] = [
     { id: "sample-team-1", name: "Research helper", role: "Collects examples and source notes" },

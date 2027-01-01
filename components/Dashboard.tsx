@@ -645,6 +645,66 @@ export function Dashboard() {
               <p className="note">Search in the top bar filters this feed. Mentions from other people are not loaded.</p>
           </Panel>
 
+          <div className="plan">
+            <Panel id="calendar" title="Content calendar" sub="week view" right={<span className="note" style={{ marginLeft: "auto", marginTop: 0 }}>scheduled at your best times</span>}>
+              <div className="week">
+                <div className="week-head" />
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => (
+                  <div key={label} className="week-head">{label}</div>
+                ))}
+                {[9, 12, 15, 19].map((hour) => (
+                  <div key={hour} className="week-row">
+                    <div className="week-time">{hour > 12 ? hour - 12 : hour} {hour >= 12 ? "PM" : "AM"}</div>
+                    {[1, 2, 3, 4, 5, 6, 0].map((weekday) => {
+                      const slots = workspace.calendar.filter((slot) => slot.weekday === weekday && slot.hour === hour);
+                      return (
+                        <div key={weekday + "-" + hour} className="week-cell">
+                          {slots.map((slot) => (
+                            <div key={slot.id} className={"calevent " + slot.kind.toLowerCase()}>
+                              <small>{slot.kind}</small>
+                              <div>{slot.title}</div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </Panel>
+            <Panel id="inbox" title="Idea inbox + swipe file" sub={workspace.ideas.length + " saved"} right={<span className="note" style={{ marginLeft: "auto", marginTop: 0 }}>{workspace.ideas.length} now</span>}>
+              <div className="addrow">
+                <input value={ideaDraft} onChange={(e) => setIdeaDraft(e.target.value)} placeholder="New idea or swipe note" onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key !== "Enter") return;
+                  const text = ideaDraft.trim();
+                  if (!text) return;
+                  persist({ ...workspace, ideas: [{ id: "idea-" + Date.now(), text, tag: "Idea", meta: "Saved on this machine" }, ...workspace.ideas] });
+                  setIdeaDraft("");
+                }} />
+                <button className="btn primary" onClick={() => {
+                  const text = ideaDraft.trim();
+                  if (!text) return;
+                  persist({ ...workspace, ideas: [{ id: "idea-" + Date.now(), text, tag: "Idea", meta: "Saved on this machine" }, ...workspace.ideas] });
+                  setIdeaDraft("");
+                }}>Add idea</button>
+              </div>
+              <div className="inbox">
+                {workspace.ideas.length === 0 ? <div className="empty">No ideas saved yet.</div> : null}
+                {workspace.ideas.map((idea) => (
+                  <div key={idea.id} className="inbox-item">
+                    <span className={"inbox-icon " + idea.tag.toLowerCase()}>{idea.tag.slice(0, 1)}</span>
+                    <span className="ftext">
+                      <div>{idea.text}</div>
+                      <small>{idea.meta || idea.tag}</small>
+                    </span>
+                    <span className={"pill " + idea.tag.toLowerCase()}>{idea.tag}</span>
+                    <button className="iconbtn" onClick={() => persist({ ...workspace, ideas: workspace.ideas.filter((item) => item.id !== idea.id) })}>Remove</button>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          </div>
+
           <div className="two">
             <Panel id="bots" title="Bot activity" sub={paused ? "paused" : sample ? "sample simulation" : "from this session"} right={<span className="live" style={{ marginLeft: "auto" }}><span className={"dot" + (paused ? " off" : sample ? " sample" : liveOk ? "" : " off")} />{paused ? "Paused" : "Live"}</span>}>
               <div className="feed">
@@ -661,54 +721,7 @@ export function Dashboard() {
                 ))}
               </div>
             </Panel>
-            <Panel id="inbox" title="Idea inbox + swipe file" sub={workspace.ideas.length + " saved"}>
-              <div className="addrow">
-                <input value={ideaDraft} onChange={(e) => setIdeaDraft(e.target.value)} placeholder="New idea or swipe note" onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                  if (e.key !== "Enter") return;
-                  const text = ideaDraft.trim();
-                  if (!text) return;
-                  persist({ ...workspace, ideas: [{ id: "idea-" + Date.now(), text, tag: "Idea", meta: "Saved on this machine" }, ...workspace.ideas] });
-                  setIdeaDraft("");
-                }} />
-                <button className="btn primary" onClick={() => {
-                  const text = ideaDraft.trim();
-                  if (!text) return;
-                  persist({ ...workspace, ideas: [{ id: "idea-" + Date.now(), text, tag: "Idea", meta: "Saved on this machine" }, ...workspace.ideas] });
-                  setIdeaDraft("");
-                }}>Add idea</button>
-              </div>
-              <div className="feed">
-                {workspace.ideas.length === 0 ? <div className="empty">No ideas saved yet.</div> : null}
-                {workspace.ideas.map((idea) => (
-                  <div key={idea.id} className="fitem">
-                    <span className="badge">{idea.tag.slice(0, 2).toUpperCase()}</span>
-                    <span className="ftext">
-                      <div>{idea.text}</div>
-                      <small>{idea.meta || idea.tag}</small>
-                    </span>
-                    <button className="iconbtn" onClick={() => persist({ ...workspace, ideas: workspace.ideas.filter((item) => item.id !== idea.id) })}>Remove</button>
-                  </div>
-                ))}
-              </div>
-            </Panel>
           </div>
-
-          <Panel id="calendar" title="Content calendar" sub="week view, stored locally">
-            <div className="calendar">
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, weekday) => (
-                <div key={label} className="calday">
-                  <div className="colhead">{label}</div>
-                  {workspace.calendar.filter((slot) => slot.weekday === weekday).length === 0 ? <div className="empty">No slots</div> : null}
-                  {workspace.calendar.filter((slot) => slot.weekday === weekday).map((slot) => (
-                    <div key={slot.id} className="calslot">
-                      <small>{slot.hour}:00 · {slot.kind}</small>
-                      <div>{slot.title}</div>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </Panel>
 
           <div className="two">
             <Panel id="team" title="Team" sub="names and roles you configure">

@@ -162,7 +162,14 @@ export async function readWorkspace(mode: "demo" | "live"): Promise<WorkspaceSta
     return seed;
   }
   const next = workspaceFromStored(stored, mode);
-  if (mode === "demo" && (!Array.isArray(stored.calendar) || !Array.isArray(stored.ideas))) {
+  const staleDemoCalendar = mode === "demo" && next.calendar.length > 0 && next.calendar.every((slot) => slot.id.startsWith("sample-cal-")) && next.calendar.length < 8;
+  const staleDemoIdeas = mode === "demo" && next.ideas.length > 0 && next.ideas.every((idea) => idea.id.startsWith("sample-inbox-")) && next.ideas.length < 5;
+  if (staleDemoCalendar || staleDemoIdeas) {
+    const seed = demoWorkspace();
+    if (staleDemoCalendar) next.calendar = seed.calendar;
+    if (staleDemoIdeas) next.ideas = seed.ideas;
+  }
+  if (mode === "demo" && (!Array.isArray(stored.calendar) || !Array.isArray(stored.ideas) || staleDemoCalendar || staleDemoIdeas)) {
     await writeJson(WORKSPACE_FILE, { ...next, seed: stored.seed ?? "demo" });
   }
   return next;
