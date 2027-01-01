@@ -422,6 +422,10 @@ export function Dashboard() {
           <button className="btn" onClick={() => void load(true)} disabled={refreshing}>
             {refreshing ? "Refreshing" : "Refresh"}
           </button>
+          <div className="userchip">
+            {handle}
+            {now ? " · " + new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: timezone }).format(now) : ""}
+          </div>
         </header>
 
         <div className="content" id="overview">
@@ -445,29 +449,6 @@ export function Dashboard() {
               {account ? " · " + fmt(account.following) + " following" : ""}
               {" · pipeline, calendar, inbox, goals, and team stay on this machine"}
             </p>
-          </div>
-
-          <div className="kpis kpis-4">
-            <div className="card">
-              <div className="khead"><span>Impressions today</span><span>{sample ? "sample" : liveOk ? "live" : "empty"}</span></div>
-              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={daily[daily.length - 1]?.impressions ?? 0} compactView /> : "—"}</div>
-              <div className="kdelta">{impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null} vs previous 7 days</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
-              <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
-              <div className="kdelta">{account ? fmt(account.followers) + " followers now" : "Follower history starts after the first live reads"}</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>Ideas generated</span><span>inbox</span></div>
-              <div className="kval"><Counter value={ideaCount} /></div>
-              <div className="kdelta">from the local idea inbox</div>
-            </div>
-            <div className="card">
-              <div className="khead"><span>Posts scheduled</span><span>this week</span></div>
-              <div className="kval"><Counter value={Math.max(scheduledCount, scheduledCards)} /></div>
-              <div className="kdelta">calendar slots and scheduled cards</div>
-            </div>
           </div>
 
           <div className="mid">
@@ -504,6 +485,38 @@ export function Dashboard() {
                 {sample ? "Sample data. " : ""}
                 Each point is the lifetime total of posts published that day ({timezone}). Today is partial.
               </p>
+              <div className="graph-break" id="analytics">
+                <div className="panelhead">
+                  <h2>Engagement breakdown <span className="sub">{sample ? "sample, last 30 days" : "last 30 days"}</span></h2>
+                </div>
+                <div className="breaklist">
+                  {[
+                    ["Likes", payload?.engagement.likes],
+                    ["Replies", payload?.engagement.replies],
+                    ["Reposts", payload?.engagement.reposts],
+                    ["Quotes", payload?.engagement.quotes],
+                    ["Bookmarks", payload?.engagement.bookmarks],
+                    ["Profile clicks", payload?.engagement.profileClicks],
+                    ["Link clicks", payload?.engagement.linkClicks],
+                    ["Detail expands", payload?.engagement.detailExpands],
+                    ["Media views", payload?.engagement.mediaViews],
+                  ].map(([label, value]) => {
+                    const max = Math.max(1, payload?.engagement.likes ?? 1, payload?.engagement.mediaViews ?? 1);
+                    const n = typeof value === "number" ? value : null;
+                    return (
+                      <div key={String(label)} className="breakrow">
+                        <span>{label}</span>
+                        <div className="goalbar"><i style={{ width: n === null ? "0%" : Math.min(100, (n / max) * 100) + "%" }} /></div>
+                        <b>{n === null ? "—" : fmt(n)}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="note">
+                  {sample ? "Sample data. " : ""}
+                  Public counts come from posts. Profile clicks, link clicks, expands, and media views need X post analytics.
+                </p>
+              </div>
             </Panel>
 
             <Panel
@@ -551,37 +564,30 @@ export function Dashboard() {
             </Panel>
           </div>
 
-          <div className="two" id="analytics">
-            <Panel title="Engagement breakdown" sub={sample ? "sample, last 30 days" : "last 30 days"}>
-              <div className="breaklist">
-                {[
-                  ["Likes", payload?.engagement.likes],
-                  ["Replies", payload?.engagement.replies],
-                  ["Reposts", payload?.engagement.reposts],
-                  ["Quotes", payload?.engagement.quotes],
-                  ["Bookmarks", payload?.engagement.bookmarks],
-                  ["Profile clicks", payload?.engagement.profileClicks],
-                  ["Link clicks", payload?.engagement.linkClicks],
-                  ["Detail expands", payload?.engagement.detailExpands],
-                  ["Media views", payload?.engagement.mediaViews],
-                ].map(([label, value]) => {
-                  const max = Math.max(1, payload?.engagement.likes ?? 1, payload?.engagement.mediaViews ?? 1);
-                  const n = typeof value === "number" ? value : null;
-                  return (
-                    <div key={String(label)} className="breakrow">
-                      <span>{label}</span>
-                      <div className="goalbar"><i style={{ width: n === null ? "0%" : Math.min(100, (n / max) * 100) + "%" }} /></div>
-                      <b>{n === null ? "—" : fmt(n)}</b>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="note">
-                {sample ? "Sample data. " : ""}
-                Public counts come from posts. Profile clicks, link clicks, expands, and media views need X post analytics.
-              </p>
-            </Panel>
-            <Panel title="Audience" sub={payload?.demographics.sample ? "sample" : "demographics"}>
+          <div className="kpis kpis-4">
+            <div className="card">
+              <div className="khead"><span>Impressions today</span><span>{sample ? "sample" : liveOk ? "live" : "empty"}</span></div>
+              <div className="kval">{impressionsAvailable && daily.length ? <Counter value={daily[daily.length - 1]?.impressions ?? 0} compactView /> : "—"}</div>
+              <div className="kdelta">{impressionsAvailable && impDelta ? <b className={impDelta.startsWith("-") ? "down" : ""}>{impDelta}</b> : null} vs previous 7 days</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
+              <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
+              <div className="kdelta">{account ? fmt(account.followers) + " followers now" : "Follower history starts after the first live reads"}</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Ideas generated</span><span>inbox</span></div>
+              <div className="kval"><Counter value={ideaCount} /></div>
+              <div className="kdelta">from the local idea inbox</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Posts scheduled</span><span>this week</span></div>
+              <div className="kval"><Counter value={Math.max(scheduledCount, scheduledCards)} /></div>
+              <div className="kdelta">calendar slots and scheduled cards</div>
+            </div>
+          </div>
+
+          <Panel title="Audience" sub={payload?.demographics.sample ? "sample" : "demographics"}>
               {payload?.demographics.available ? (
                 <div className="demo-grid">
                   {(
@@ -607,8 +613,7 @@ export function Dashboard() {
                 <div className="empty">{payload?.demographics.note ?? "Audience demographics are unavailable."}</div>
               )}
               <p className="note">{payload?.demographics.note}</p>
-            </Panel>
-          </div>
+          </Panel>
 
           <Panel
             id="pipeline"

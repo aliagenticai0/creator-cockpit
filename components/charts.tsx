@@ -66,20 +66,20 @@ export function BigChart({
     <svg className="chart" viewBox={"0 0 " + w + " " + h} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
       <defs>
         <linearGradient id="cockpitArea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#8fbfae" stopOpacity={0.35} />
-          <stop offset="100%" stopColor="#8fbfae" stopOpacity={0.02} />
+          <stop offset="0%" stopColor="#111827" stopOpacity={0.16} />
+          <stop offset="100%" stopColor="#111827" stopOpacity={0.02} />
         </linearGradient>
       </defs>
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} stroke="#262b30" strokeDasharray="3 4" />
-          <text x={padL - 8} y={y(t) + 4} textAnchor="end" fill="#6f787f" fontSize={11}>
+          <line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} stroke="#e6e8eb" strokeDasharray="3 4" />
+          <text x={padL - 8} y={y(t) + 4} textAnchor="end" fill="#6b7280" fontSize={11}>
             {compact(t)}
           </text>
         </g>
       ))}
       <polygon points={area} fill="url(#cockpitArea)" />
-      <polyline points={pts} fill="none" stroke="#8fbfae" strokeWidth={2} strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke="#111827" strokeWidth={2} strokeLinejoin="round" />
       {days.map((d, i) =>
         i % labelEvery === 0 || i === days.length - 1 ? (
           <text
@@ -87,7 +87,7 @@ export function BigChart({
             x={x(i)}
             y={h - 8}
             textAnchor={i === 0 ? "start" : i === days.length - 1 ? "end" : "middle"}
-            fill="#6f787f"
+            fill="#6b7280"
             fontSize={11}
           >
             {dayLabel(d.day)}
@@ -96,14 +96,14 @@ export function BigChart({
       )}
       {hv !== null ? (
         <g>
-          <line x1={x(hv)} x2={x(hv)} y1={padT} y2={y(0)} stroke="#6f787f" strokeDasharray="3 3" />
-          <circle cx={x(hv)} cy={y(vals[hv])} r={4.5} fill="#8fbfae" />
+          <line x1={x(hv)} x2={x(hv)} y1={padT} y2={y(0)} stroke="#9ca3af" strokeDasharray="3 3" />
+          <circle cx={x(hv)} cy={y(vals[hv])} r={4.5} fill="#111827" />
           <g transform={"translate(" + Math.min(w - 190, Math.max(padL, x(hv) + 10)) + "," + Math.max(4, y(vals[hv]) - 58) + ")"}>
-            <rect width={176} height={50} rx={8} fill="#1b1f23" stroke="#323940" />
-            <text x={10} y={18} fill="#9aa3aa" fontSize={11}>
+            <rect width={176} height={50} rx={8} fill="#ffffff" stroke="#e5e7eb" />
+            <text x={10} y={18} fill="#6b7280" fontSize={11}>
               {dayLabel(days[hv].day)}
             </text>
-            <text x={10} y={37} fill="#e8eaec" fontSize={13} fontWeight={600}>
+            <text x={10} y={37} fill="#111827" fontSize={13} fontWeight={600}>
               {fmt(vals[hv])} {metricLabel}
             </text>
           </g>
