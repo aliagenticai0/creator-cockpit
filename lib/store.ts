@@ -1,5 +1,6 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dataDir, dataFile } from "./paths";
+import { readFile } from "node:fs/promises";
+import { dataFile } from "./paths";
+import { sql } from "./db";
 import {
   LEGACY_COLUMNS,
   PIPELINE_COLUMNS,
@@ -19,14 +20,17 @@ const FOLLOWERS_FILE = "followers.json";
 
 type StoredWorkspace = Partial<WorkspaceState> & { seed?: "demo" | "live" };
 
-async function ensureDir(): Promise<void> {
-  await mkdir(dataDir(), { recursive: true });
-}
-
 async function readJson<T>(file: string): Promise<T | null> {
+  const rows = await sql<{ value: T }>("select value from app_kv where key = $1", [file]);
+  if (rows[0]) {
+    const value = rows[0].value;
+    return typeof value === "string" ? (JSON.parse(value) as T) : value;
+  }
   try {
     const raw = await readFile(dataFile(file), "utf8");
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw) as T;
+    await writeJson(file, parsed);
+    return parsed;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT") return null;
@@ -35,8 +39,11 @@ async function readJson<T>(file: string): Promise<T | null> {
 }
 
 async function writeJson(file: string, value: unknown): Promise<void> {
-  await ensureDir();
-  await writeFile(dataFile(file), JSON.stringify(value, null, 2) + "\n", "utf8");
+  await sql(
+    `insert into app_kv (key, value, updated_at) values ($1, $2::jsonb, now())
+     on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    [file, JSON.stringify(value)],
+  );
 }
 
 function isDemoSeed(stored: StoredWorkspace): boolean {

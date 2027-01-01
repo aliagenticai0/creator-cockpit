@@ -34,6 +34,16 @@ No hosted account is required. If you start the app with no credentials, it open
 - Response caching, rate-limit handling, and empty states instead of invented live numbers
 - Sample-data mode with no credentials
 
+## Use it in your own Grok Bot
+
+The public source is on GitHub. Download or clone it, open that folder in your Grok Bot, and ask the Bot to run or deploy Creator Cockpit. Each copy is separate. Your cards, calendar, and inbox stay in your own app.
+
+```bash
+git clone https://github.com/aliagenticai0/creator-cockpit.git
+```
+
+With no X credentials, the dashboard opens in sample-data mode. Live X reads use that copy's own X API access.
+
 ## Quick start
 
 Requirements: Node.js 20.9 or newer.
@@ -100,14 +110,14 @@ Live mode starts after someone connects X, or when host credentials are present 
 
 ## What is stored locally
 
-The `data/` directory (gitignored) keeps:
+Local runs keep workspace data in `.pglite/`. A published Grok Bot app keeps the same data in its own Postgres database. The stored records are:
 
-- `workspace.json` — pipeline cards, calendar slots, idea inbox, team members, and goals
-- `followers.json` — daily follower snapshots, because the posts API does not return follower history
-- `sessions.json` — server-side X authorization sessions
-- `cache-dashboard.json` — the last successful X response
+- pipeline cards, calendar slots, idea inbox, team members, and goals
+- daily follower snapshots, because the posts API does not return follower history
+- server-side X authorization sessions
+- the last successful X response cache
 
-Delete `data/` to reset local state.
+Delete `.pglite/` to reset local state. The `data/` directory is only read once, to import an older local install.
 
 ## Deployment notes
 

@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dataDir, dataFile } from "./paths";
+import { sql } from "./db";
 import { oauthApp, randomUrlSafe, refreshAccessToken, type TokenSet } from "./oauth2";
 import type { AppConfig } from "./config";
 import { readConfig } from "./config";
@@ -8,8 +7,6 @@ export const SESSION_COOKIE = "cc_session";
 export const OAUTH_COOKIE = "cc_oauth";
 
 export type StoredSession = TokenSet & { id: string };
-
-type SessionFile = { sessions: StoredSession[] };
 
 export type PendingOAuth = {
   state: string;
@@ -51,40 +48,54 @@ export function clearCookieHeader(request: Request, name: string): string {
   return cookieHeader(request, name, "", 0);
 }
 
-async function readSessions(): Promise<SessionFile> {
-  try {
-    const raw = await readFile(dataFile("sessions.json"), "utf8");
-    const parsed = JSON.parse(raw) as SessionFile;
-    return { sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [] };
-  } catch {
-    return { sessions: [] };
-  }
-}
+type SessionRow = {
+  id: string;
+  access_token: string;
+  refresh_token: string | null;
+  expires_at: string | number;
+  scope: string;
+};
 
-async function writeSessions(file: SessionFile): Promise<void> {
-  await mkdir(dataDir(), { recursive: true });
-  await writeFile(dataFile("sessions.json"), JSON.stringify(file, null, 2) + "\n", "utf8");
+function sessionFromRow(row: SessionRow): StoredSession {
+  return {
+    id: row.id,
+    accessToken: row.access_token,
+    refreshToken: row.refresh_token,
+    expiresAt: Number(row.expires_at),
+    scope: row.scope,
+  };
 }
 
 export async function saveSession(tokens: TokenSet): Promise<StoredSession> {
-  const file = await readSessions();
   const session: StoredSession = { id: randomUrlSafe(24), ...tokens };
-  file.sessions = file.sessions.filter((item) => item.expiresAt > Date.now() - 7 * 864e5).slice(-40);
-  file.sessions.push(session);
-  await writeSessions(file);
+  await sql("delete from x_sessions where expires_at < $1", [Date.now() - 7 * 864e5]);
+  await sql(
+    `insert into x_sessions (id, access_token, refresh_token, expires_at, scope)
+     values ($1, $2, $3, $4, $5)`,
+    [session.id, session.accessToken, session.refreshToken, session.expiresAt, session.scope],
+  );
   return session;
 }
 
 export async function deleteSession(id: string): Promise<void> {
-  const file = await readSessions();
-  file.sessions = file.sessions.filter((item) => item.id !== id);
-  await writeSessions(file);
+  await sql("delete from x_sessions where id = $1", [id]);
 }
 
 async function replaceSession(session: StoredSession): Promise<void> {
-  const file = await readSessions();
-  file.sessions = file.sessions.map((item) => (item.id === session.id ? session : item));
-  await writeSessions(file);
+  await sql(
+    `update x_sessions
+     set access_token = $2, refresh_token = $3, expires_at = $4, scope = $5
+     where id = $1`,
+    [session.id, session.accessToken, session.refreshToken, session.expiresAt, session.scope],
+  );
+}
+
+async function findSession(id: string): Promise<StoredSession | null> {
+  const rows = await sql<SessionRow>(
+    "select id, access_token, refresh_token, expires_at, scope from x_sessions where id = $1",
+    [id],
+  );
+  return rows[0] ? sessionFromRow(rows[0]) : null;
 }
 
 export function configFromSession(session: StoredSession, base: AppConfig = readConfig()): AppConfig {
@@ -99,8 +110,7 @@ export function configFromSession(session: StoredSession, base: AppConfig = read
 export async function readLiveSession(request: Request): Promise<StoredSession | null> {
   const id = readCookie(request, SESSION_COOKIE);
   if (!id) return null;
-  const file = await readSessions();
-  const session = file.sessions.find((item) => item.id === id);
+  const session = await findSession(id);
   if (!session) return null;
   if (session.expiresAt > Date.now() + 60_000) return session;
   if (!session.refreshToken) return session.expiresAt > Date.now() ? session : null;
