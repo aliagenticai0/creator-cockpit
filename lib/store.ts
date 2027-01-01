@@ -2,8 +2,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dataDir, dataFile } from "./paths";
 import {
   PIPELINE_COLUMNS,
+  type CalendarSlot,
   type FollowerPoint,
   type GoalsState,
+  type IdeaItem,
   type PipelineCard,
   type PipelineColumn,
   type TeamMember,
@@ -57,6 +59,35 @@ function sanitizeCard(card: Partial<PipelineCard>, fallbackSource: PipelineCard[
     meta: typeof card.meta === "string" ? card.meta.slice(0, 200) : "",
     href: typeof card.href === "string" ? card.href : undefined,
     source: card.source === "live" || card.source === "sample" || card.source === "user" ? card.source : fallbackSource,
+    tag: typeof card.tag === "string" ? card.tag.slice(0, 40) : undefined,
+    owner: typeof card.owner === "string" ? card.owner.slice(0, 80) : undefined,
+    progress: typeof card.progress === "number" && Number.isFinite(card.progress) ? Math.max(0, Math.min(100, Math.round(card.progress))) : undefined,
+    nextStep: typeof card.nextStep === "string" ? card.nextStep.slice(0, 80) : undefined,
+  };
+}
+
+function sanitizeSlot(slot: Partial<CalendarSlot>): CalendarSlot | null {
+  if (!slot || typeof slot.id !== "string" || typeof slot.title !== "string") return null;
+  const weekday = typeof slot.weekday === "number" ? Math.max(0, Math.min(6, Math.round(slot.weekday))) : 0;
+  const hour = typeof slot.hour === "number" ? Math.max(0, Math.min(23, Math.round(slot.hour))) : 9;
+  return {
+    id: slot.id,
+    weekday,
+    hour,
+    title: slot.title.slice(0, 120),
+    kind: typeof slot.kind === "string" ? slot.kind.slice(0, 40) : "Post",
+  };
+}
+
+function sanitizeIdea(idea: Partial<IdeaItem>): IdeaItem | null {
+  if (!idea || typeof idea.id !== "string" || typeof idea.text !== "string") return null;
+  const text = idea.text.trim().slice(0, 240);
+  if (!text) return null;
+  return {
+    id: idea.id,
+    text,
+    tag: typeof idea.tag === "string" ? idea.tag.slice(0, 24) : "Idea",
+    meta: typeof idea.meta === "string" ? idea.meta.slice(0, 80) : "",
   };
 }
 
@@ -85,6 +116,27 @@ export function emptyWorkspace(): WorkspaceState {
     pipeline: [],
     team: [],
     goals: { followerGoal: null, notes: "" },
+    calendar: [],
+    ideas: [],
+  };
+}
+
+function workspaceFromStored(stored: StoredWorkspace, mode: "demo" | "live"): WorkspaceState {
+  const demo = mode === "demo" ? demoWorkspace() : emptyWorkspace();
+  return {
+    pipeline: Array.isArray(stored.pipeline)
+      ? stored.pipeline.map((card) => sanitizeCard(card, "user")).filter((card): card is PipelineCard => card !== null)
+      : demo.pipeline,
+    team: Array.isArray(stored.team)
+      ? stored.team.map(sanitizeTeam).filter((member): member is TeamMember => member !== null)
+      : demo.team,
+    goals: sanitizeGoals(stored.goals ?? demo.goals),
+    calendar: Array.isArray(stored.calendar)
+      ? stored.calendar.map(sanitizeSlot).filter((slot): slot is CalendarSlot => slot !== null)
+      : demo.calendar,
+    ideas: Array.isArray(stored.ideas)
+      ? stored.ideas.map(sanitizeIdea).filter((idea): idea is IdeaItem => idea !== null)
+      : demo.ideas,
   };
 }
 
@@ -105,15 +157,11 @@ export async function readWorkspace(mode: "demo" | "live"): Promise<WorkspaceSta
     await writeJson(WORKSPACE_FILE, { ...seed, seed: "demo" });
     return seed;
   }
-  return {
-    pipeline: Array.isArray(stored.pipeline)
-      ? stored.pipeline.map((card) => sanitizeCard(card, "user")).filter((card): card is PipelineCard => card !== null)
-      : [],
-    team: Array.isArray(stored.team)
-      ? stored.team.map(sanitizeTeam).filter((member): member is TeamMember => member !== null)
-      : [],
-    goals: sanitizeGoals(stored.goals),
-  };
+  const next = workspaceFromStored(stored, mode);
+  if (mode === "demo" && (!Array.isArray(stored.calendar) || !Array.isArray(stored.ideas))) {
+    await writeJson(WORKSPACE_FILE, { ...next, seed: stored.seed ?? "demo" });
+  }
+  return next;
 }
 
 export async function writeWorkspace(next: WorkspaceState, seed: "demo" | "live" = "live"): Promise<WorkspaceState> {
@@ -121,6 +169,8 @@ export async function writeWorkspace(next: WorkspaceState, seed: "demo" | "live"
     pipeline: next.pipeline.map((card) => sanitizeCard(card, "user")).filter((card): card is PipelineCard => card !== null),
     team: next.team.map(sanitizeTeam).filter((member): member is TeamMember => member !== null),
     goals: sanitizeGoals(next.goals),
+    calendar: Array.isArray(next.calendar) ? next.calendar.map(sanitizeSlot).filter((slot): slot is CalendarSlot => slot !== null) : [],
+    ideas: Array.isArray(next.ideas) ? next.ideas.map(sanitizeIdea).filter((idea): idea is IdeaItem => idea !== null) : [],
   };
   await writeJson(WORKSPACE_FILE, { ...clean, seed });
   return clean;

@@ -109,6 +109,7 @@ html, body {
 }
 .banner.warn { border-color: rgba(217,179,106,.35); background: rgba(217,179,106,.08); color: var(--warn); }
 .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .card {
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
   transition: border-color .2s, transform .2s, background .2s;
@@ -191,16 +192,22 @@ html, body {
 .foot { color: var(--dim); font-size: 12px; }
 .iconbtn { border: 0; background: transparent; color: var(--dim); cursor: pointer; padding: 2px 6px; border-radius: 6px; }
 .iconbtn:hover { color: var(--text); background: var(--panel); }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.calday { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 140px; }
+.calslot { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; margin-top: 6px; transition: border-color .18s, transform .18s; }
+.calslot:hover { border-color: var(--mint2); transform: translateY(-1px); }
+.calslot small { color: var(--dim); display: block; }
+.kcard { animation: rise .35s ease both; }
 @media (max-width: 1100px) {
-  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpis, .kpis-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mid, .two { grid-template-columns: 1fr; }
-  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board, .calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .cockpit { grid-template-columns: 1fr; }
   .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .board { grid-template-columns: 1fr; }
+  .kpis, .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board, .calendar { grid-template-columns: 1fr; }
   .search { display: flex; width: 100%; margin-left: 0; order: 8; }
   .top { flex-wrap: wrap; }
   .panelhead .seg { margin-left: 0; }

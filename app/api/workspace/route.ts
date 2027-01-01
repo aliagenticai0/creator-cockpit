@@ -17,6 +17,8 @@ export async function PUT(request: Request) {
   if (!body || !Array.isArray(body.pipeline) || !Array.isArray(body.team) || !body.goals) {
     return Response.json({ error: "Workspace body is missing pipeline, team, or goals." }, { status: 400 });
   }
+  if (!Array.isArray(body.calendar)) body.calendar = [];
+  if (!Array.isArray(body.ideas)) body.ideas = [];
   const saved = await writeWorkspace(body, resolveMode());
   return Response.json(saved, { headers: { "Cache-Control": "no-store" } });
 }

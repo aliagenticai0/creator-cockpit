@@ -53,6 +53,32 @@ export type PipelineCard = {
   meta: string;
   href?: string;
   source: "user" | "sample" | "live";
+  tag?: string;
+  owner?: string;
+  progress?: number;
+  nextStep?: string;
+};
+
+export type CalendarSlot = {
+  id: string;
+  weekday: number;
+  hour: number;
+  title: string;
+  kind: string;
+};
+
+export type IdeaItem = {
+  id: string;
+  text: string;
+  tag: string;
+  meta: string;
+};
+
+export type BotEvent = {
+  id: string;
+  at: string;
+  actor: string;
+  text: string;
 };
 
 export type TeamMember = {
@@ -70,6 +96,8 @@ export type WorkspaceState = {
   pipeline: PipelineCard[];
   team: TeamMember[];
   goals: GoalsState;
+  calendar: CalendarSlot[];
+  ideas: IdeaItem[];
 };
 
 export type FollowerPoint = {

@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { BigChart, Spark } from "@/components/charts";
 import { ago, compact, fmt, greetingFor, initials, pctChange, zonedParts } from "@/lib/format";
+import { demoBotEvents } from "@/lib/demo-data";
+import { tickDemoDashboard, tickDemoWorkspace } from "@/lib/simulate";
 import {
   PIPELINE_COLUMNS,
+  type BotEvent,
   type DashboardPayload,
   type DayBucket,
   type PipelineCard,
@@ -71,7 +74,13 @@ function sum(days: DayBucket[], key: keyof DayBucket): number {
 }
 
 function emptyWorkspace(): WorkspaceState {
-  return { pipeline: [], team: [], goals: { followerGoal: null, notes: "" } };
+  return { pipeline: [], team: [], goals: { followerGoal: null, notes: "" }, calendar: [], ideas: [] };
+}
+
+function formatClock(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 let clockMs = 0;
@@ -109,7 +118,21 @@ export function Dashboard() {
   const [goalInput, setGoalInput] = useState("");
   const [teamName, setTeamName] = useState("");
   const [teamRole, setTeamRole] = useState("");
+  const [ideaDraft, setIdeaDraft] = useState("");
+  const [paused, setPaused] = useState(false);
+  const [botEvents, setBotEvents] = useState<BotEvent[]>([]);
   const saveTimer = useRef<number | null>(null);
+  const workspaceRef = useRef(workspace);
+  const payloadRef = useRef(payload);
+  const simStepRef = useRef(0);
+
+  useEffect(() => {
+    workspaceRef.current = workspace;
+  }, [workspace]);
+
+  useEffect(() => {
+    payloadRef.current = payload;
+  }, [payload]);
 
   const persist = useCallback((next: WorkspaceState) => {
     setWorkspace(next);
@@ -124,10 +147,20 @@ export function Dashboard() {
   }, []);
 
   const applyLoaded = useCallback((dash: DashboardPayload, work: WorkspaceState) => {
-    setPayload(dash);
-    setWorkspace(work);
-    setGoalInput(work.goals.followerGoal ? String(work.goals.followerGoal) : "");
-    setLoadError(null);
+      setPayload(dash);
+      setWorkspace({ ...emptyWorkspace(), ...work, calendar: work.calendar ?? [], ideas: work.ideas ?? [] });
+      setGoalInput(work.goals.followerGoal ? String(work.goals.followerGoal) : "");
+      setBotEvents(
+        dash.sample
+          ? demoBotEvents()
+          : dash.activity.slice(0, 8).map((row) => ({
+              id: "live-" + row.id,
+              at: row.createdAt,
+              actor: dash.account?.name ?? "Account",
+              text: row.kind + ": " + row.text,
+            })),
+      );
+      setLoadError(null);
   }, []);
 
   const load = useCallback(async (refresh = false) => {
@@ -165,6 +198,38 @@ export function Dashboard() {
       cancelled = true;
     };
   }, [applyLoaded]);
+
+  useEffect(() => {
+    if (!payload || payload.sample || paused) return;
+    const id = window.setInterval(() => {
+      void (async () => {
+        try {
+          const dashRes = await fetch("/api/dashboard");
+          if (!dashRes.ok) return;
+          const dash = (await dashRes.json()) as DashboardPayload;
+          setPayload(dash);
+        } catch {
+          // Keep the last successful dashboard if a background poll fails.
+        }
+      })();
+    }, 60000);
+    return () => window.clearInterval(id);
+  }, [payload, paused, load]);
+
+  useEffect(() => {
+    if (!payload?.sample || paused) return;
+    const id = window.setInterval(() => {
+      simStepRef.current += 1;
+      const next = simStepRef.current;
+      const currentPayload = payloadRef.current;
+      const currentWorkspace = workspaceRef.current;
+      if (currentPayload?.sample) setPayload(tickDemoDashboard(currentPayload, next));
+      const moved = tickDemoWorkspace(currentWorkspace, next);
+      setWorkspace(moved.workspace);
+      setBotEvents((events) => [moved.event, ...events].slice(0, 12));
+    }, 2800);
+    return () => window.clearInterval(id);
+  }, [payload?.sample, paused]);
 
   const timezone = payload?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const clock = now ? zonedParts(now, timezone) : null;
@@ -286,12 +351,17 @@ export function Dashboard() {
   const nav: [string, string, string][] = [
     ["#overview", "Overview", ""],
     ["#pipeline", "Pipeline", String(shownCards.length)],
+    ["#calendar", "Calendar", String(workspace.calendar.length)],
+    ["#inbox", "Inbox", String(workspace.ideas.length)],
     ["#team", "Team", String(workspace.team.length)],
     ["#top", "Top posts", ""],
     ["#goals", "Goals", ""],
   ];
 
-  const statusLabel = sample ? "Sample data" : liveOk ? "Live from X" : payload?.error ? "X unavailable" : "Loading";
+  const statusLabel = paused ? "Paused" : sample ? "Sample data" : liveOk ? "Live from X" : payload?.error ? "X unavailable" : "Loading";
+  const newFollowers = followerDelta ?? 0;
+  const scheduledCount = workspace.calendar.length;
+  const ideaCount = workspace.ideas.length;
   const displayName = account?.name ?? (sample ? "Sample Creator" : "Creator");
   const handle = account?.username ? "@" + account.username : sample ? "@sample_creator" : "No account loaded";
 
@@ -350,13 +420,16 @@ export function Dashboard() {
               {clock.short}
             </div>
           ) : null}
+          <button className="btn" onClick={() => setPaused((value) => !value)}>
+            {paused ? "Resume" : "Pause"}
+          </button>
           <button className="btn" onClick={() => void load(true)} disabled={refreshing}>
             {refreshing ? "Refreshing" : "Refresh"}
           </button>
         </header>
 
         <div className="content" id="overview">
-          {sample ? <div className="banner">Sample data — invented numbers and posts for trying the dashboard. Connect X credentials to load a real account.</div> : null}
+          {sample ? <div className="banner">Sample data — invented numbers and posts for trying the dashboard. Demo mode keeps changing on its own so you can see the live layout. Connect X credentials to load a real account.</div> : null}
           {payload?.error ? <div className="banner warn">{payload.notice || payload.error.message}</div> : null}
           {loadError ? <div className="banner warn">{loadError}</div> : null}
           {!sample && payload?.notice && !payload.error ? <div className="banner">{payload.notice}</div> : null}
@@ -374,7 +447,7 @@ export function Dashboard() {
                     ? "Live X data is unavailable"
                     : "Loading dashboard"}
               {account ? " · " + fmt(account.following) + " following" : ""}
-              {" · pipeline cards, goals, and team stay on this machine"}
+              {" · pipeline, calendar, inbox, goals, and team stay on this machine"}
             </p>
           </div>
 
@@ -445,11 +518,34 @@ export function Dashboard() {
                 <Counter value={pipelineOpen} />
               </div>
               <div className="kdelta">
-                {ideas} ideas · {drafts} drafting · {ready} ready for approval
+                {ideas} {ideas === 1 ? "idea" : "ideas"} · {drafts} drafting · {ready} ready for approval
               </div>
               <div className="note" style={{ marginTop: 6 }}>
                 {postedFromLive.length} recent posts and quotes{sample ? ", sample" : liveOk ? ", live" : ""}
               </div>
+            </div>
+          </div>
+
+          <div className="kpis kpis-4">
+            <div className="card">
+              <div className="khead"><span>New followers</span><span>{sample ? "sample" : "snapshot"}</span></div>
+              <div className="kval">{account ? <Counter value={Math.max(0, newFollowers)} /> : "—"}</div>
+              <div className="kdelta">Change versus the earlier stored snapshot</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Ideas in inbox</span><span>local</span></div>
+              <div className="kval"><Counter value={ideaCount} /></div>
+              <div className="kdelta">Saved idea inbox and swipe file</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Scheduled</span><span>this week</span></div>
+              <div className="kval"><Counter value={scheduledCount} /></div>
+              <div className="kdelta">Calendar slots stored on this machine</div>
+            </div>
+            <div className="card">
+              <div className="khead"><span>Open drafts</span><span>pipeline</span></div>
+              <div className="kval"><Counter value={drafts + ready} /></div>
+              <div className="kdelta">{ready} ready for approval</div>
             </div>
           </div>
 
@@ -588,7 +684,13 @@ export function Dashboard() {
                             card.title
                           )}
                         </p>
-                        <small>{card.meta}</small>
+                        <small>{card.meta}{card.owner ? " · " + card.owner : ""}{card.tag ? " · " + card.tag : ""}</small>
+                        {typeof card.progress === "number" ? (
+                          <div className="goalbar" style={{ marginTop: 6 }}>
+                            <i style={{ width: card.progress + "%" }} />
+                          </div>
+                        ) : null}
+                        {card.nextStep ? <small>{card.nextStep}</small> : null}
                         <div className="kactions">
                           <select value={card.column} onChange={(e) => moveCard(card.id, e.target.value as PipelineColumn)} aria-label="Move card">
                             {PIPELINE_COLUMNS.map((option) => (
@@ -608,6 +710,71 @@ export function Dashboard() {
                   </div>
                 );
               })}
+            </div>
+          </Panel>
+
+          <div className="two">
+            <Panel id="bots" title="Bot activity" sub={paused ? "paused" : sample ? "sample simulation" : "from this session"} right={<span className="live" style={{ marginLeft: "auto" }}><span className={"dot" + (paused ? " off" : sample ? " sample" : liveOk ? "" : " off")} />{paused ? "Paused" : "Live"}</span>}>
+              <div className="feed">
+                {botEvents.length === 0 ? <div className="empty">No bot activity yet. Refresh or edit the workspace to add local events.</div> : null}
+                {botEvents.map((event) => (
+                  <div key={event.id} className="fitem">
+                    <span className="badge mint">{initials(event.actor)}</span>
+                    <span className="ftext">
+                      <div>{event.actor}: {event.text}</div>
+                      <small>{sample ? "Sample simulation" : "Local dashboard event"}</small>
+                    </span>
+                    <span className="ftime">{formatClock(event.at)}</span>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+            <Panel id="inbox" title="Idea inbox + swipe file" sub={workspace.ideas.length + " saved"}>
+              <div className="addrow">
+                <input value={ideaDraft} onChange={(e) => setIdeaDraft(e.target.value)} placeholder="New idea or swipe note" onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key !== "Enter") return;
+                  const text = ideaDraft.trim();
+                  if (!text) return;
+                  persist({ ...workspace, ideas: [{ id: "idea-" + Date.now(), text, tag: "Idea", meta: "Saved on this machine" }, ...workspace.ideas] });
+                  setIdeaDraft("");
+                }} />
+                <button className="btn primary" onClick={() => {
+                  const text = ideaDraft.trim();
+                  if (!text) return;
+                  persist({ ...workspace, ideas: [{ id: "idea-" + Date.now(), text, tag: "Idea", meta: "Saved on this machine" }, ...workspace.ideas] });
+                  setIdeaDraft("");
+                }}>Add idea</button>
+              </div>
+              <div className="feed">
+                {workspace.ideas.length === 0 ? <div className="empty">No ideas saved yet.</div> : null}
+                {workspace.ideas.map((idea) => (
+                  <div key={idea.id} className="fitem">
+                    <span className="badge">{idea.tag.slice(0, 2).toUpperCase()}</span>
+                    <span className="ftext">
+                      <div>{idea.text}</div>
+                      <small>{idea.meta || idea.tag}</small>
+                    </span>
+                    <button className="iconbtn" onClick={() => persist({ ...workspace, ideas: workspace.ideas.filter((item) => item.id !== idea.id) })}>Remove</button>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          </div>
+
+          <Panel id="calendar" title="Content calendar" sub="week view, stored locally">
+            <div className="calendar">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, weekday) => (
+                <div key={label} className="calday">
+                  <div className="colhead">{label}</div>
+                  {workspace.calendar.filter((slot) => slot.weekday === weekday).length === 0 ? <div className="empty">No slots</div> : null}
+                  {workspace.calendar.filter((slot) => slot.weekday === weekday).map((slot) => (
+                    <div key={slot.id} className="calslot">
+                      <small>{slot.hour}:00 · {slot.kind}</small>
+                      <div>{slot.title}</div>
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           </Panel>
 

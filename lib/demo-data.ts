@@ -5,6 +5,8 @@ import type {
   DashboardPayload,
   DayBucket,
   FollowerPoint,
+  CalendarSlot,
+  IdeaItem,
   PipelineCard,
   PostRow,
   TeamMember,
@@ -52,11 +54,24 @@ export function demoAccount(): AccountSnapshot {
 
 export function demoWorkspace(): WorkspaceState {
   const pipeline: PipelineCard[] = [
-    { id: "sample-idea-1", column: "Idea", title: "Sample card: weekly teardown series", meta: "Sample data · series idea", source: "sample" },
-    { id: "sample-idea-2", column: "Idea", title: "Sample card: notes from reader questions", meta: "Sample data · inbox ideas", source: "sample" },
-    { id: "sample-research-1", column: "Researching", title: "Sample card: collect three opening examples", meta: "Sample data · research", source: "sample" },
-    { id: "sample-draft-1", column: "Drafting", title: "Sample card: draft about editing the second paragraph first", meta: "Sample data · draft", source: "sample" },
-    { id: "sample-ready-1", column: "Ready for approval", title: "Sample card: weekly recap ready for a final read", meta: "Sample data · needs review", source: "sample" },
+    { id: "sample-idea-1", column: "Idea", title: "Sample card: weekly teardown series", meta: "Sample data · series idea", source: "sample", tag: "Series", owner: "Research helper", progress: 10, nextStep: "Collect examples" },
+    { id: "sample-idea-2", column: "Idea", title: "Sample card: notes from reader questions", meta: "Sample data · inbox ideas", source: "sample", tag: "Inbox", owner: "Research helper", progress: 5, nextStep: "Sort questions" },
+    { id: "sample-research-1", column: "Researching", title: "Sample card: collect three opening examples", meta: "Sample data · research", source: "sample", tag: "Research", owner: "Research helper", progress: 45, nextStep: "Pick two openings" },
+    { id: "sample-draft-1", column: "Drafting", title: "Sample card: draft about editing the second paragraph first", meta: "Sample data · draft", source: "sample", tag: "Draft", owner: "Draft helper", progress: 62, nextStep: "Tighten the close" },
+    { id: "sample-ready-1", column: "Ready for approval", title: "Sample card: weekly recap ready for a final read", meta: "Sample data · needs review", source: "sample", tag: "Review", owner: "Review helper", progress: 90, nextStep: "Approve or edit" },
+  ];
+  const calendar: CalendarSlot[] = [
+    { id: "sample-cal-1", weekday: 1, hour: 9, title: "Sample: weekly teardown", kind: "Thread" },
+    { id: "sample-cal-2", weekday: 2, hour: 12, title: "Sample: reader question reply block", kind: "Replies" },
+    { id: "sample-cal-3", weekday: 3, hour: 15, title: "Sample: draft review", kind: "Draft" },
+    { id: "sample-cal-4", weekday: 4, hour: 9, title: "Sample: short post", kind: "Post" },
+    { id: "sample-cal-5", weekday: 5, hour: 17, title: "Sample: weekly recap", kind: "Post" },
+  ];
+  const ideas: IdeaItem[] = [
+    { id: "sample-inbox-1", text: "Sample idea: stop collecting hooks that never get a second pass.", tag: "Hook", meta: "Sample inbox" },
+    { id: "sample-inbox-2", text: "Sample idea: a short note on keeping a parking lot for unfinished drafts.", tag: "Post", meta: "Sample inbox" },
+    { id: "sample-inbox-3", text: "Sample swipe: a clear before-and-after opening.", tag: "Swipe", meta: "Sample inbox" },
+    { id: "sample-inbox-4", text: "Sample idea: weekly recap format with three bullets.", tag: "Framework", meta: "Sample inbox" },
   ];
   const team: TeamMember[] = [
     { id: "sample-team-1", name: "Research helper", role: "Collects examples and source notes" },
@@ -71,7 +86,19 @@ export function demoWorkspace(): WorkspaceState {
       followerGoal: 2000,
       notes: "Sample goal for the demo workspace.",
     },
+    calendar,
+    ideas,
   };
+}
+
+export function demoBotEvents(now = new Date()): { id: string; at: string; actor: string; text: string }[] {
+  const stamp = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60000).toISOString();
+  return [
+    { id: "bot-1", at: stamp(1), actor: "Research helper", text: "Sample: collected three opening examples" },
+    { id: "bot-2", at: stamp(3), actor: "Draft helper", text: "Sample: drafted a weekly recap outline" },
+    { id: "bot-3", at: stamp(6), actor: "Reply helper", text: "Sample: prepared two reply drafts" },
+    { id: "bot-4", at: stamp(9), actor: "Review helper", text: "Sample: flagged one card for approval" },
+  ];
 }
 
 export function buildDemoDashboard(timeZone: string, cacheTtlSeconds: number): DashboardPayload {

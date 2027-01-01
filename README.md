@@ -8,6 +8,8 @@ No hosted account is required. If you start the app with no credentials, it open
 
 ![Creator Cockpit content pipeline](docs/screenshots/demo-pipeline.png)
 
+![Creator Cockpit bot activity, inbox, and calendar](docs/screenshots/demo-live-panels.png)
+
 ![Creator Cockpit team, goals, and top posts](docs/screenshots/demo-team-goals.png)
 
 ## Features
@@ -16,9 +18,12 @@ No hosted account is required. If you start the app with no credentials, it open
 - Five KPI cards with animated counters, period-over-period deltas, and sparklines: followers, posts, impressions, engagements, and pipeline cards
 - Area chart with impressions / engagements / posts toggles and 7 / 14 / 30 day ranges
 - Filterable activity feed (All / Posts / Replies) plus a top-posts list
-- Kanban content pipeline: Idea, Researching, Drafting, Ready for approval, Posted — drag and drop, add cards, and local persistence
+- Kanban content pipeline: Idea, Researching, Drafting, Ready for approval, Posted — drag and drop, add cards, progress, and local persistence
+- Live bot-activity feed, week content calendar, and idea inbox / swipe file
 - Configurable team panel (names and roles) stored on disk
 - Follower goal with a progress bar, also stored locally
+- Dynamically changing dashboard: sample mode simulates live movement; live mode polls for fresh X reads
+- Pause / Resume control for the live updates
 - Official X API v2 reads using **your** credentials
 - Response caching, rate-limit handling, and empty states instead of invented live numbers
 - Sample-data mode with no credentials
@@ -84,7 +89,7 @@ Live mode starts when credentials are present and `CREATOR_COCKPIT_DEMO` is not 
 
 The `data/` directory (gitignored) keeps:
 
-- `workspace.json` — pipeline cards, team members, and goals
+- `workspace.json` — pipeline cards, calendar slots, idea inbox, team members, and goals
 - `followers.json` — daily follower snapshots, because the posts API does not return follower history
 - `cache-dashboard.json` — the last successful X response
 

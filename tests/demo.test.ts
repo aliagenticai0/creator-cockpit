@@ -20,4 +20,6 @@ test("demo workspace uses placeholder team members and pipeline cards", () => {
   assert.ok(workspace.team.length > 0);
   assert.ok(workspace.goals.followerGoal && workspace.goals.followerGoal > 0);
   assert.ok(workspace.pipeline.every((card) => card.source === "sample"));
+  assert.ok(workspace.calendar.length > 0);
+  assert.ok(workspace.ideas.length > 0);
 });
