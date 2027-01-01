@@ -1,26 +1,48 @@
+import type { ReactNode } from "react";
+
 export function CockpitLogo() {
   return (
     <svg className="logo-mark" viewBox="0 0 36 36" aria-hidden="true">
-      <defs>
-        <linearGradient id="cockpitLogo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0f766e" />
-          <stop offset="100%" stopColor="#134e4a" />
-        </linearGradient>
-      </defs>
-      <rect width="36" height="36" rx="11" fill="url(#cockpitLogo)" />
-      <path d="M9 23.5c1.8-5.8 4.6-8.8 9-8.8s7.2 3 9 8.8" fill="none" stroke="#ecfdf5" strokeWidth="2" strokeLinecap="round" />
-      <path d="M12 23.5h12" stroke="#99f6e4" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="18" cy="18.2" r="2.2" fill="#f0fdfa" />
-      <path d="M18 18.2 22.4 14" stroke="#f0fdfa" strokeWidth="1.6" strokeLinecap="round" />
+      <rect width="36" height="36" rx="10" fill="#111827" />
+      <text
+        x="18"
+        y="23.2"
+        textAnchor="middle"
+        fill="#ffffff"
+        fontSize="13"
+        fontWeight="700"
+        fontFamily="ui-sans-serif, system-ui, sans-serif"
+        letterSpacing="-0.04em"
+      >
+        CC
+      </text>
     </svg>
   );
 }
 
-import type { ReactNode } from "react";
+export function XLogo({ className = "xlogo" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+      />
+    </svg>
+  );
+}
 
 function Icon({ children }: { children: ReactNode }) {
   return (
-    <svg className="navsvg" viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className="navsvg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       {children}
     </svg>
   );
@@ -30,63 +52,75 @@ export function NavIcon({ name }: { name: string }) {
   if (name === "pi") {
     return (
       <Icon>
-        <rect x="3.5" y="4" width="5" height="16" rx="1.4" fill="currentColor" opacity="0.9" />
-        <rect x="9.5" y="8" width="5" height="12" rx="1.4" fill="currentColor" opacity="0.7" />
-        <rect x="15.5" y="6" width="5" height="14" rx="1.4" fill="currentColor" opacity="0.5" />
+        <rect width="18" height="18" x="3" y="3" rx="2" />
+        <path d="M9 3v18" />
+        <path d="M15 3v18" />
       </Icon>
     );
   }
   if (name === "an") {
     return (
       <Icon>
-        <path d="M4 16.5 9 11l3.2 3.2L20 7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M4 19.5h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+        <path d="m19 9-5 5-4-4-3 3" />
       </Icon>
     );
   }
   if (name === "ca") {
     return (
       <Icon>
-        <rect x="4" y="5.5" width="16" height="14" rx="2.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
-        <path d="M4 10h16M8 3.8v3.2M16 3.8v3.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        <rect x="7.2" y="12.4" width="3" height="3" rx="0.6" fill="currentColor" />
+        <path d="M8 2v4" />
+        <path d="M16 2v4" />
+        <rect width="18" height="18" x="3" y="4" rx="2" />
+        <path d="M3 10h18" />
       </Icon>
     );
   }
   if (name === "in") {
     return (
       <Icon>
-        <path d="M8 4.5h8.2A1.8 1.8 0 0 1 18 6.3v13.2l-6-2.6-6 2.6V6.3A1.8 1.8 0 0 1 7.8 4.5H8Z" fill="currentColor" opacity="0.9" />
+        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
       </Icon>
     );
   }
   if (name === "te") {
     return (
       <Icon>
-        <circle cx="9" cy="9" r="2.6" fill="currentColor" />
-        <circle cx="16" cy="10" r="2.1" fill="currentColor" opacity="0.7" />
-        <path d="M4.5 18.2c.7-2.5 2.6-3.8 4.6-3.8s3.9 1.3 4.6 3.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       </Icon>
     );
   }
   if (name === "to") {
     return (
       <Icon>
-        <path d="M12 4.2 13.7 9l5 .4-3.8 3.2 1.2 4.8L12 14.8 7.9 17.4l1.2-4.8L5.3 9.4l5-.4L12 4.2Z" fill="currentColor" />
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+        <path d="M4 22h16" />
+        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
       </Icon>
     );
   }
   if (name === "go") {
     return (
       <Icon>
-        <circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="12" cy="12" r="6" />
+        <circle cx="12" cy="12" r="2" />
       </Icon>
     );
   }
   return (
     <Icon>
-      <path d="M4.5 11.2 12 5l7.5 6.2V19a1.2 1.2 0 0 1-1.2 1.2h-4.1v-5.2H9.8v5.2H5.7A1.2 1.2 0 0 1 4.5 19v-7.8Z" fill="currentColor" />
+      <rect width="7" height="9" x="3" y="3" rx="1" />
+      <rect width="7" height="5" x="14" y="3" rx="1" />
+      <rect width="7" height="9" x="14" y="12" rx="1" />
+      <rect width="7" height="5" x="3" y="16" rx="1" />
     </Icon>
   );
 }

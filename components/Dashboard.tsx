@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { BigChart } from "@/components/charts";
-import { CockpitLogo, NavIcon } from "@/components/icons";
+import { CockpitLogo, NavIcon, XLogo } from "@/components/icons";
 import { ago, compact, fmt, greetingFor, initials, pctChange, zonedParts } from "@/lib/format";
 import { demoBotEvents } from "@/lib/demo-data";
 import { tickDemoDashboard, tickDemoWorkspace } from "@/lib/simulate";
@@ -368,7 +368,7 @@ export function Dashboard() {
           <CockpitLogo />
           <div>
             <b>Creator Cockpit</b>
-            <span>Self-hosted X dashboard</span>
+            <span className="brand-sub"><XLogo /> Self-hosted X dashboard</span>
           </div>
         </div>
         <nav className="nav">
@@ -384,8 +384,8 @@ export function Dashboard() {
         <div className="sidefoot">
           <div className="navlabel" style={{ padding: 0 }}>Account</div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
-            <div className="avatar" style={{ width: 26, height: 26 }}>
-              {initials(displayName)}
+            <div className="avatar xavatar" style={{ width: 26, height: 26 }}>
+              <XLogo className="xlogo account-x" />
             </div>
             <div>
               <div>{displayName}</div>
@@ -424,6 +424,7 @@ export function Dashboard() {
             {refreshing ? "Refreshing" : "Refresh"}
           </button>
           <div className="userchip">
+            <XLogo />
             {handle}
             {now ? " · " + new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: timezone }).format(now) : ""}
           </div>
