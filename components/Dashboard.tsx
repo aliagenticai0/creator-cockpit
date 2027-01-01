@@ -476,7 +476,7 @@ export function Dashboard() {
           </div>
 
 
-          <div className="graph-block">
+          <div className="graph-row">
             <Panel
               id="analytics"
               title={metric === "impressions" ? "Impressions" : metric === "engagements" ? "Engagement" : metric === "follows" ? "Follows" : "Unfollows"}
@@ -511,6 +511,37 @@ export function Dashboard() {
                 {sample ? "Sample data. " : ""}
                 Each point is the lifetime total of posts published that day ({timezone}). Today is partial.
               </p>
+            </Panel>
+            <Panel id="bots" title="Bot team" sub={paused ? "paused" : sample ? "working now" : "this session"} right={<span className="live" style={{ marginLeft: "auto" }}><span className={"dot" + (paused ? " off" : sample ? " sample" : liveOk ? "" : " off")} />{paused ? "Paused" : "Live"}</span>}>
+              <div className="team-live">
+                {workspace.team.length === 0 ? <div className="empty">Add team members to see who is working.</div> : null}
+                {workspace.team.map((member) => {
+                  const latest = botEvents.find((event) => event.actor === member.name);
+                  return (
+                    <div key={member.id} className="team-live-row">
+                      <span className="avatar">{initials(member.name)}</span>
+                      <span>
+                        <b>{member.name}</b>
+                        <small>{latest ? latest.text : member.role || "Waiting for the next task"}</small>
+                      </span>
+                      <span className={"workdot" + (latest && !paused ? " on" : "")} />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="feed botfeed">
+                {botEvents.length === 0 ? <div className="empty">No bot activity yet.</div> : null}
+                {botEvents.slice(0, 6).map((event) => (
+                  <div key={event.id} className="fitem">
+                    <span className="badge mint">{initials(event.actor)}</span>
+                    <span className="ftext">
+                      <div>{event.actor}</div>
+                      <small>{event.text}</small>
+                    </span>
+                    <span className="ftime">{formatClock(event.at)}</span>
+                  </div>
+                ))}
+              </div>
             </Panel>
           </div>
 
@@ -699,24 +730,6 @@ export function Dashboard() {
                     </span>
                     <span className={"pill " + idea.tag.toLowerCase()}>{idea.tag}</span>
                     <button className="iconbtn" onClick={() => persist({ ...workspace, ideas: workspace.ideas.filter((item) => item.id !== idea.id) })}>Remove</button>
-                  </div>
-                ))}
-              </div>
-            </Panel>
-          </div>
-
-          <div className="two">
-            <Panel id="bots" title="Bot activity" sub={paused ? "paused" : sample ? "sample simulation" : "from this session"} right={<span className="live" style={{ marginLeft: "auto" }}><span className={"dot" + (paused ? " off" : sample ? " sample" : liveOk ? "" : " off")} />{paused ? "Paused" : "Live"}</span>}>
-              <div className="feed">
-                {botEvents.length === 0 ? <div className="empty">No bot activity yet. Refresh or edit the workspace to add local events.</div> : null}
-                {botEvents.map((event) => (
-                  <div key={event.id} className="fitem">
-                    <span className="badge mint">{initials(event.actor)}</span>
-                    <span className="ftext">
-                      <div>{event.actor}: {event.text}</div>
-                      <small>{sample ? "Sample simulation" : "Local dashboard event"}</small>
-                    </span>
-                    <span className="ftime">{formatClock(event.at)}</span>
                   </div>
                 ))}
               </div>

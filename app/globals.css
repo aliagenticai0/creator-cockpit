@@ -130,6 +130,7 @@ html, body {
 .banner.warn { border-color: #f3d7a1; background: #fffbeb; color: var(--warn); }
 .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpis-4 .card, .kpis-4 .card:hover { background: #f3f4f6; box-shadow: none; }
 .card {
   background: #ffffff; border: 1px solid var(--line); border-radius: 14px; padding: 14px;
   box-shadow: 0 1px 2px rgba(17,24,39,.04);
@@ -144,6 +145,14 @@ html, body {
 .kdelta b.down { color: var(--warn); }
 .spark { display: block; width: 100%; height: 34px; margin-top: 6px; }
 .graph-block { min-width: 0; }
+.graph-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.85fr); gap: 12px; align-items: stretch; }
+.team-live { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.team-live-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 10px; gap: 8px; align-items: center; padding: 6px 4px; }
+.team-live-row b { display: block; font-size: 12px; }
+.team-live-row small { color: var(--dim); display: block; }
+.workdot { width: 8px; height: 8px; border-radius: 50%; background: #d1d5db; }
+.workdot.on { background: #0f766e; box-shadow: 0 0 0 4px rgba(15,118,110,.12); }
+.botfeed { max-height: 220px; }
 .mid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 12px; }
 .mid > *, .two > *, .kpis > *, .board > * { min-width: 0; }
 .card, .col { min-width: 0; }
@@ -239,7 +248,7 @@ html, body {
 .kcard { animation: rise .35s ease both; }
 @media (max-width: 1100px) {
   .kpis, .kpis-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mid, .two, .plan { grid-template-columns: 1fr; }
+  .mid, .two, .plan, .graph-row { grid-template-columns: 1fr; }
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .week { grid-template-columns: 44px repeat(7, minmax(72px, 1fr)); overflow-x: auto; }
 }
