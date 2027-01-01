@@ -531,7 +531,7 @@ export function Dashboard() {
               </div>
               <div className="feed botfeed">
                 {botEvents.length === 0 ? <div className="empty">No bot activity yet.</div> : null}
-                {botEvents.slice(0, 6).map((event) => (
+                {botEvents.slice(0, 3).map((event) => (
                   <div key={event.id} className="fitem">
                     <span className="badge mint">{initials(event.actor)}</span>
                     <span className="ftext">

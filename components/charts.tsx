@@ -32,7 +32,7 @@ export function BigChart({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const w = 760;
-  const h = 280;
+  const h = 176;
   const padL = 48;
   const padR = 16;
   const padT = 18;
